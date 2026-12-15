@@ -2,6 +2,8 @@
 
 # Soham Poddar · Portfolio
 
+**[Visit the live portfolio](https://portfolio-3d-9oaz.onrender.com/)**
+
 I build maps, games and tools for the web. I wanted my portfolio to feel like pulling a record out of its sleeve. The first thing you see is a spinning LP. The last thing you might leave with is an album cover scored to your own song.
 
 **[Explore the six projects](#side-a--selected-work)** · **[Play Side B](#side-b--bring-a-song)** · **[Résumé](public/Soham-Poddar-Resume.pdf)**
