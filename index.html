@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#101011" />
+  <meta name="description" content="Soham Poddar, computer science student at Manipal University Jaipur. Projects, skills, experience and contact." />
+  <title>Soham Poddar — Portfolio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%2316151f'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ff8967'/%3E%3Ccircle cx='16' cy='16' r='2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./offline/portfolio.css" />
+</head>
+<body>
+  <main class="runway">
+    <div class="pin">
+      <div class="stage" tabindex="0" role="group" aria-label="Portfolio. Scroll or use arrow keys to browse sections. Press Enter to open."></div>
+      <div class="portrait" aria-hidden="true" hidden><div class="photo"><img src="./public/soham-cutout.png" alt="" fetchpriority="high" /></div></div>
+      <header>
+        <button class="signature" aria-label="Soham Poddar, home"><span>SP</span><i></i></button>
+        <nav aria-label="Portfolio">
+          <button id="index-toggle" aria-expanded="false" aria-controls="index-list"><i></i> Index</button>
+          <button data-open="2">Projects</button><button data-open="4">Contact</button>
+        </nav>
+        <div class="utilities"><button id="theme" aria-label="Switch to light theme"><i></i></button><a href="./public/Soham-Poddar-Resume.pdf" download>Résumé <span aria-hidden="true">↓</span></a></div>
+      </header>
+      <section class="landing" aria-label="Introduction">
+        <div class="intro">
+          <p class="location" hidden>
+              <span class="clock-label">Your time</span>
+              <time id="local-time"></time>
+              <span id="local-zone"></span>
+            </p>
+          <h1>Soham<br><em>Poddar</em><b>.</b></h1>
+          <p class="bio">I build maps, games and tools for the web. I study computer science at Manipal University Jaipur.</p>
+        </div>
+        <div class="foot"><button id="explore"><span aria-hidden="true">↓</span> Scroll to explore</button>
+          <button class="b-side" data-open="5" aria-label="Play Side B" title="Four-lane rhythm game"><i aria-hidden="true"></i>Side B</button>
+          <div><a href="https://github.com/SohamFr">GitHub ↗</a><a href="https://www.linkedin.com/in/soham-poddar-095663369">LinkedIn ↗</a></div>
+        </div>
+      </section>
+      <button id="record-home" hidden aria-label="Return to introduction" title="Back to top">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12l7-7 7 7M12 5v15"/></svg>
+      </button>
+      <div class="caption" inert><p class="count"><span id="counter">01</span> / <span id="total"></span></p><button id="current" aria-live="polite">About</button></div>
+      <div class="meter" inert aria-label="Jump to section"></div>
+      <aside id="index-list" inert aria-label="Portfolio index"></aside>
+      <section class="case" role="dialog" aria-modal="true" aria-labelledby="section-name" inert>
+        <div class="slot"></div>
+        <div class="panel" data-lenis-prevent>
+          <div class="panel-inner">
+            <h2 id="section-name"></h2>
+            <div class="content" data-name="About" data-color="#e7dfcd">
+              <p>I love unlocking a skill in a game. With Skill Tree, I wanted to see what I’d unlocked by writing code.</p>
+              <p>Off the clock, it’s indie music, anime and sitcoms. I even made a little game about catching records.</p>
+              <button class="desk-game" aria-label="Play Record Drop" aria-haspopup="dialog"><i></i> Record Drop</button>
+            </div>
+            <div class="content" data-name="Skills" data-color="#abb9bc" hidden><dl><div><dt>Languages</dt><dd>JavaScript, TypeScript, Java, Python, C++, SQL</dd></div><div><dt>Frontend</dt><dd>React, Next.js, Three.js, MapLibre GL, Tailwind CSS</dd></div><div><dt>Backend & data</dt><dd>Node.js, FastAPI, Spring Boot, Kafka, PostgreSQL, R</dd></div></dl></div>
+            <div class="content" data-name="Projects" data-color="#ef7652" hidden><p class="liner-notes"><span>Side A · Liner notes</span><span>Six selected works</span></p><div class="gatefold">
+          <article class="release palace">
+          <button class="print" type="button" aria-expanded="false" aria-controls="palace-notes" aria-label="Show Viraasat project notes">
+            <span class="print-face" aria-hidden="true"><span class="print-title">Viraasat</span><canvas data-print="palace" width="900" height="510"></canvas><span class="print-category">Heritage map</span></span>
+            <span class="flip-mark" aria-hidden="true">+</span>
+            <span class="notes" id="palace-notes" hidden><strong>Project notes</strong><span>The map draws monuments in a WebGL layer. Select a landmark to see its history, street views and directions.</span><small>React · MapLibre GL · Supabase</small></span>
+          </button>
+          <div class="release-heading"><h3>Viraasat</h3><a href="https://github.com/SohamFr/Viraasat" aria-label="View Viraasat source on GitHub">Source <span aria-hidden="true">↗</span></a></div>
+          <p>Explore India’s monuments on a map and collect digital passport stamps.</p>
+        </article>
+          <article class="release atlas">
+          <button class="print" type="button" aria-expanded="false" aria-controls="atlas-notes" aria-label="Show Atlas project notes">
+            <span class="print-face" aria-hidden="true"><span class="print-title">Atlas</span><canvas data-print="atlas" width="900" height="510"></canvas><span class="print-category">Environment</span></span>
+            <span class="flip-mark" aria-hidden="true">+</span>
+            <span class="notes" id="atlas-notes" hidden><strong>Project notes</strong><span>Select a location to compare weather and pollution readings. The Python service brings several data feeds together.</span><small>React · TypeScript · FastAPI</small></span>
+          </button>
+          <div class="release-heading"><h3>Atlas</h3><a href="https://github.com/SohamFr/Atlas" aria-label="View Atlas source on GitHub">Source <span aria-hidden="true">↗</span></a></div>
+          <p>One dashboard for air quality, weather, seismic activity and the ISS.</p>
+        </article>
+          <article class="release penguins">
+          <button class="print" type="button" aria-expanded="false" aria-controls="penguins-notes" aria-label="Show Palmer Penguins project notes">
+            <span class="print-face" aria-hidden="true"><span class="print-title">Palmer Penguins</span><canvas data-print="penguins" width="900" height="510"></canvas><span class="print-category">Data science</span></span>
+            <span class="flip-mark" aria-hidden="true">+</span>
+            <span class="notes" id="penguins-notes" hidden><strong>Project notes</strong><span>I compared body mass across species and tested a random forest classifier with five-fold cross-validation.</span><small>R · ggplot2 · caret</small></span>
+          </button>
+          <div class="release-heading"><h3>Palmer Penguins</h3><a href="https://github.com/SohamFr/Penguins-data-cleaning" aria-label="View Palmer Penguins source on GitHub">Source <span aria-hidden="true">↗</span></a></div>
+          <p>Classify penguin species from bill size, flipper length and body mass.</p>
+        </article>
+          <article class="release aegis">
+          <button class="print" type="button" aria-expanded="false" aria-controls="aegis-notes" aria-label="Show Aegis project notes">
+            <span class="print-face" aria-hidden="true"><span class="print-title">Aegis</span><canvas data-print="aegis" width="900" height="510"></canvas><span class="print-category">Orbital data</span></span>
+            <span class="flip-mark" aria-hidden="true">+</span>
+            <span class="notes" id="aegis-notes" hidden><strong>Project notes</strong><span>The Python backend projects orbits from satellite data. A Three.js globe shows the paths and close approaches.</span><small>Three.js · Python · SGP4</small></span>
+          </button>
+          <div class="release-heading"><h3>Aegis</h3><a href="https://github.com/SohamFr/Aegis" aria-label="View Aegis source on GitHub">Source <span aria-hidden="true">↗</span></a></div>
+          <p>Track satellites and space debris around a 3D Earth.</p>
+        </article>
+          <article class="release tree">
+          <button class="print" type="button" aria-expanded="false" aria-controls="tree-notes" aria-label="Show Skill Tree project notes">
+            <span class="print-face" aria-hidden="true"><span class="print-title">Skill Tree</span><canvas data-print="tree" width="900" height="510"></canvas><span class="print-category">Developer tools</span></span>
+            <span class="flip-mark" aria-hidden="true">+</span>
+            <span class="notes" id="tree-notes" hidden><strong>Project notes</strong><span>Commit history connects a developer to their contributions. Deployment checks add evidence from the running app.</span><small>React · Node.js · Prisma · Supabase</small></span>
+          </button>
+          <div class="release-heading"><h3>Skill Tree</h3><a href="https://github.com/SohamFr/Skill-Tree" aria-label="View Skill Tree source on GitHub">Source <span aria-hidden="true">↗</span></a></div>
+          <p>Verifies technical skills using GitHub contributions and live deployments.</p>
+        </article>
+          <article class="release anchor">
+          <button class="print" type="button" aria-expanded="false" aria-controls="anchor-notes" aria-label="Show Trust Anchor project notes">
+            <span class="print-face" aria-hidden="true"><span class="print-title">Trust Anchor</span><canvas data-print="anchor" width="900" height="510"></canvas><span class="print-category">Cybersecurity education</span></span>
+            <span class="flip-mark" aria-hidden="true">+</span>
+            <span class="notes" id="anchor-notes" hidden><strong>Project notes</strong><span>Interactive breach simulations teach security concepts. XP, badges, and security clearance mark a learner’s progress.</span><small>Next.js · TypeScript · Tailwind CSS · Clerk</small></span>
+          </button>
+          <div class="release-heading"><h3>Trust Anchor</h3><a href="https://github.com/SohamFr/TrustAnchor" aria-label="View Trust Anchor source on GitHub">Source <span aria-hidden="true">↗</span></a></div>
+          <p>Teaches cybersecurity through interactive simulations and game-style progression.</p>
+        </article>
+          </div>
+</div>
+            <div class="content" data-name="Experience" data-color="#c4bcb1" hidden>
+              <article><small>July 2026 · Forage job simulation</small><h3>JPMorgan Chase & Co.</h3><p>Integrated Kafka with a Spring Boot service to validate and store transactions, then tested the REST endpoints with Maven.</p></article>
+              <article><small>June 2026 · Forage job simulation</small><h3>Tata iQ</h3><p>Explored customer data for delinquency risk and proposed an AI-assisted collections strategy.</p></article>
+            </div>
+            <div class="content contact" data-name="Contact" data-color="#b7bf99" hidden>
+              <a href="mailto:gsohamp@gmail.com">gsohamp@gmail.com ↗</a>
+              <a href="https://github.com/SohamFr">GitHub ↗</a>
+              <a href="https://www.linkedin.com/in/soham-poddar-095663369">LinkedIn ↗</a>
+              <a href="./public/Soham-Poddar-Resume.pdf" download>Download résumé ↓</a>
+              <a href="./public/privacy.html" target="_blank" rel="noreferrer">Privacy policy ↗</a>
+            </div>
+            <div class="content vinyl" data-name="Side B" data-color="#ff7141" hidden>
+                <button id="turntable" type="button" aria-label="Play this track" aria-describedby="how-to">
+                  <span class="lp" aria-hidden="true"><i>B</i></span>
+                  <canvas id="vinyl-art" width="1200" height="1200"></canvas>
+                </button>
+              <div class="machine">
+              <div class="faceplate">
+                <b aria-hidden="true">Side B</b>
+                <span>Four-lane<br>rhythm game</span>
+                <i aria-hidden="true"></i>
+              </div>
+              <div class="deck">
+                <div class="readout"><strong id="track-title"></strong><span id="judgement"></span><time id="runtime"></time></div>
+                <canvas id="wave" width="1024" height="110" aria-hidden="true"></canvas>
+                <div class="life-strip">
+                  <span>Life</span>
+                  <div id="life" role="meter" aria-label="Life" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i></i></div>
+                  <span id="life-value">100</span>
+                </div>
+                <div id="round-result" hidden>
+                  <b id="letter-grade"></b>
+                  <strong id="outcome"></strong>
+                  <span id="accuracy"></span>
+                </div>
+                <div id="highway" hidden>
+                  <canvas id="lanes" width="800" height="960" aria-label="Four lanes of falling notes"></canvas>
+                  <div class="pads">
+                    <button id="lane0" aria-label="Left lane D" data-key="D">D</button>
+                    <button id="lane1" aria-label="Inner left lane F" data-key="F">F</button>
+                    <button id="lane2" aria-label="Inner right lane J" data-key="J">J</button>
+                    <button id="lane3" aria-label="Right lane K" data-key="K">K</button>
+                  </div>
+                </div>
+                <div class="game-meter"><i></i></div>
+                <div class="readout stats"><span id="hits"></span><span id="streak"></span><span id="record-best"></span></div>
+              </div>
+              <div class="tracks" role="group" aria-label="Built-in songs">
+                <button id="original" aria-pressed="true">Jaipur</button>
+                <button id="roof" aria-pressed="false">Tin Roof</button>
+                <button id="metro" aria-pressed="false">Last Metro</button>
+                <button id="sunday" aria-pressed="false">Sunday</button>
+              </div>
+              <div class="switches">
+              <div class="difficulties" role="group" aria-label="Difficulty">
+                <button id="easy" aria-pressed="false">Easy</button>
+                <button id="normal" aria-pressed="true">Normal</button>
+                <button id="hard" aria-pressed="false">Hard</button>
+              </div>
+              <button id="clicks" type="button" aria-pressed="true" aria-label="Key sounds">Key sounds</button>
+              </div>
+              <div class="soundcheck" role="group" aria-label="Try the four keys">
+                <button id="check0" aria-label="Try D">D</button>
+                <button id="check1" aria-label="Try F">F</button>
+                <button id="check2" aria-label="Try J">J</button>
+                <button id="check3" aria-label="Try K">K</button>
+              </div>
+              <details id="rules">
+                <summary id="how-to">Tap notes at the line. Hits restore life. <u>Scoring</u></summary>
+                <p>Start with 100 life. Consecutive misses cost 12, 16, 20, 24 and 28. Each note in a pair counts. A Perfect restores 8 life, a Good restores 4, and either resets the miss streak. Extra taps cost 4.</p>
+                <p>Perfect earns full credit and Good earns half. Misses and extra taps count as zero. At zero life the song stops and you get D. Only clears count toward your best.</p>
+                <p class="cutoffs">SSS 100% · SS 98% · S 95% · A 90% · B 80% · C 70% · D under 70%</p>
+              </details>
+              <div class="deck-buttons">
+                <button id="start-round">Play</button>
+                <button id="restart" hidden>Retry</button>
+                <button id="leave-song" hidden>Track menu</button>
+                <button id="choose-song">Choose a song</button>
+                <input id="song" type="file" accept="audio/*" hidden />
+                <a id="press" download="Soham-Side-B.png" hidden>Save sleeve ↓</a>
+              </div>
+              <p id="deck-status" role="status" tabindex="-1"></p>
+              </div>
+              <div class="sleeve-notes">
+                <details>
+                  <summary>My listening picks</summary>
+                  <p>Find these tracks on Spotify. To play along here, choose a local file you have permission to use.</p>
+                  <a href="https://open.spotify.com/search/Forest%20Whitaker" target="_blank" rel="noreferrer">Forest Whitaker ↗</a>
+                  <a href="https://open.spotify.com/track/3X0fBUr0jUWOugmo6rGko3" target="_blank" rel="noreferrer">Lemon Grass · MF DOOM ↗</a>
+                </details>
+                <a href="./public/privacy.html" target="_blank" rel="noreferrer">Privacy policy ↗</a>
+              </div>
+            </div>
+            <div class="actions"><button id="previous" aria-label="Previous section">←</button><button id="next" aria-label="Next section">→</button></div>
+          </div>
+        </div>
+        <button id="close" aria-label="Close section">×</button>
+      </section>
+    </div>
+  </main>
+    <dialog id="arcade" aria-labelledby="game-title">
+      <div class="arcade-header"><h2 id="game-title">Record Drop</h2><form method="dialog"><button class="close" aria-label="Close game">×</button></form></div>
+      <p>Catch the records. Use ← / → or drag across the screen.</p>
+      <div class="game-stats"><span>Score <b id="score">0</b></span><span>Best <b id="best">0</b></span><span>Lives <b id="lives">3</b></span></div>
+      <div class="game-stage">
+        <canvas id="game" width="480" height="300" aria-label="Record Drop playfield" tabindex="0"></canvas>
+        <div class="game-overlay"><p id="game-message" role="status">Ready to play?</p><button class="button button-primary" id="play" type="button">Start game</button></div>
+      </div>
+      <label class="sound-control"><input type="checkbox" id="sound" /> Sound</label>
+    </dialog>
+    <script defer src="./offline/portfolio.js"></script>
+  </body>
+</html>

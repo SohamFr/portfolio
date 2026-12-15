@@ -1,0 +1,13 @@
+node_modules/
+dist/
+offline/
+.env
+.env.*
+!.env.example
+Release-check-*.md
+public/desk.webp
+public/portrait.png
+public/licenses/Anybody-OFL.txt
+.DS_Store
+Thumbs.db
+*.log

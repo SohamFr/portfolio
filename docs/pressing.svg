@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="480" viewBox="0 0 1280 480" role="img" aria-labelledby="t">
+<title id="t">Soham Poddar · Portfolio, Side A and Side B</title>
+<defs>
+  <radialGradient id="lp"><stop stop-color="#171717"/><stop offset=".96" stop-color="#121213"/><stop offset="1" stop-color="#090909"/></radialGradient>
+  <linearGradient id="light" x1=".21" y1="0" x2=".77" y2="1">
+    <stop stop-color="#fff1d7" stop-opacity="0"/><stop offset=".35" stop-color="#fff1d7" stop-opacity=".02"/><stop offset=".5" stop-color="#fff1d7" stop-opacity=".26"/><stop offset=".65" stop-color="#fff1d7" stop-opacity=".02"/><stop offset="1" stop-color="#fff1d7" stop-opacity="0"/>
+  </linearGradient>
+  <clipPath id="label"><circle r="104"/></clipPath>
+  <clipPath id="trim"><rect width="1280" height="480" rx="8"/></clipPath>
+</defs>
+<g clip-path="url(#trim)">
+<path fill="#181818" d="M0 0h1280v480H0z"/>
+<path fill="#f87851" d="M748 0h532v480H748z"/>
+<g transform="translate(1019 235) rotate(-15)">
+<circle r="346" fill="url(#lp)" stroke="#372920" stroke-width="4"/>
+<g fill="none" stroke="#eddbbd" stroke-opacity=".26">
+<circle r="118" stroke-width="2"/><circle r="121.25" stroke-width="0.7"/><circle r="124.5" stroke-width="0.7"/><circle r="127.75" stroke-width="0.7"/><circle r="131" stroke-width="0.7"/><circle r="134.25" stroke-width="0.7"/><circle r="137.5" stroke-width="0.7"/><circle r="140.75" stroke-width="0.7"/><circle r="144" stroke-width="0.7"/><circle r="147.25" stroke-width="0.7"/><circle r="150.5" stroke-width="0.7"/><circle r="153.75" stroke-width="0.7"/><circle r="157" stroke-width="0.7"/><circle r="160.25" stroke-width="2"/><circle r="163.5" stroke-width="0.7"/><circle r="166.75" stroke-width="0.7"/><circle r="170" stroke-width="0.7"/><circle r="173.25" stroke-width="0.7"/><circle r="176.5" stroke-width="0.7"/><circle r="179.75" stroke-width="0.7"/><circle r="183" stroke-width="0.7"/><circle r="186.25" stroke-width="0.7"/><circle r="189.5" stroke-width="0.7"/><circle r="192.75" stroke-width="0.7"/><circle r="196" stroke-width="0.7"/><circle r="199.25" stroke-width="0.7"/><circle r="202.5" stroke-width="2"/><circle r="205.75" stroke-width="0.7"/><circle r="209" stroke-width="0.7"/><circle r="212.25" stroke-width="0.7"/><circle r="215.5" stroke-width="0.7"/><circle r="218.75" stroke-width="0.7"/><circle r="222" stroke-width="0.7"/><circle r="225.25" stroke-width="0.7"/><circle r="228.5" stroke-width="0.7"/><circle r="231.75" stroke-width="0.7"/><circle r="235" stroke-width="0.7"/><circle r="238.25" stroke-width="0.7"/><circle r="241.5" stroke-width="0.7"/><circle r="244.75" stroke-width="2"/><circle r="248" stroke-width="0.7"/><circle r="251.25" stroke-width="0.7"/><circle r="254.5" stroke-width="0.7"/><circle r="257.75" stroke-width="0.7"/><circle r="261" stroke-width="0.7"/><circle r="264.25" stroke-width="0.7"/><circle r="267.5" stroke-width="0.7"/><circle r="270.75" stroke-width="0.7"/><circle r="274" stroke-width="0.7"/><circle r="277.25" stroke-width="0.7"/><circle r="280.5" stroke-width="0.7"/><circle r="283.75" stroke-width="0.7"/><circle r="287" stroke-width="2"/><circle r="290.25" stroke-width="0.7"/><circle r="293.5" stroke-width="0.7"/><circle r="296.75" stroke-width="0.7"/><circle r="300" stroke-width="0.7"/><circle r="303.25" stroke-width="0.7"/><circle r="306.5" stroke-width="0.7"/><circle r="309.75" stroke-width="0.7"/><circle r="313" stroke-width="0.7"/><circle r="316.25" stroke-width="0.7"/><circle r="319.5" stroke-width="0.7"/><circle r="322.75" stroke-width="0.7"/><circle r="326" stroke-width="0.7"/><circle r="329.25" stroke-width="2"/><circle r="332.5" stroke-width="0.7"/><circle r="335.75" stroke-width="0.7"/>
+</g>
+<circle r="343" fill="url(#light)"/>
+<g clip-path="url(#label)">
+<circle r="104" fill="#eddbbd"/><path fill="#bc4429" d="M-105 18H105V84H-105Z"/>
+<g fill="#222" text-anchor="middle" font-family="monospace" font-size="12" letter-spacing="2">
+<text y="-56" font-weight="bold">SOHAM PODDAR</text><text y="-32" font-size="9">PERSONAL PRESSING</text>
+<text y="52" font-family="Georgia,serif" font-weight="bold" font-size="23" font-style="italic" fill="#fff4df" letter-spacing="0">Selected work</text>
+<text y="71" font-size="9" fill="#fff4df">SIDE A / 33 RPM</text></g>
+<circle r="97" stroke="#272320" fill="none"/><circle r="9" fill="#181818"/>
+</g></g>
+<g font-family="monospace" fill="#efe9dd" font-size="17" letter-spacing="2">
+<path stroke="#726e66" d="M62 87H620M62 386H620"/>
+<circle cx="71" cy="52" r="8" fill="#f87851"/><text x="96" y="58">SP—01</text>
+<text x="620" y="58" text-anchor="end">PORTFOLIO</text>
+<text x="55" y="222" font-family="Arial,Helvetica,sans-serif" font-size="151" font-weight="700" letter-spacing="-10">Soham</text>
+<text x="54" y="352" font-family="Georgia,serif" font-size="158" font-style="italic" letter-spacing="-9">Poddar<tspan fill="#f87851">.</tspan></text>
+<text x="62" y="435">A  /  SELECTED WORK</text>
+<text x="620" y="435" text-anchor="end">B  /  PLAY</text>
+</g></g></svg>

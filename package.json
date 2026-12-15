@@ -1,0 +1,21 @@
+{
+  "name": "soham-portfolio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "dev": "vite",
+    "build": "vite build",
+    "build:render": "vite build && node server/snapshot.mjs",
+    "start:feed": "node server/render.mjs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/work-sans": "5.3.1",
+    "@fontsource/baskervville": "5.3.1",
+    "lenis": "1.3.30",
+    "three": "0.170.0",
+    "vite": "7.3.8"
+  }
+}
