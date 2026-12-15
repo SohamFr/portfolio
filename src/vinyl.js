@@ -136,13 +136,15 @@ export function setupVinyl(panel, onStageChange) {
         { easy: 1.55, normal: 1.16, hard: 0.93 }[difficulty],
         reduce.matches,
       );
-      if (t - lastHit > 0.38) flash.textContent = t < 1.25 ? "D  F  J  K" : "";
+      if (t - lastHit > 0.38) {
+        const hint = t < 1.25 ? "D  F  J  K" : "";
+        if (flash.textContent !== hint) flash.textContent = hint;
+      }
     } else draw(round, difficulty);
     const remaining = Math.max(0, Math.ceil(length - t));
-    find("#runtime").textContent =
-      Math.floor(remaining / 60) +
-      ":" +
-      String(remaining % 60).padStart(2, "0");
+    const timer = find("#runtime");
+    const label = Math.floor(remaining / 60) + ":" + String(remaining % 60).padStart(2, "0");
+    if (timer.textContent !== label) timer.textContent = label;
     find(".game-meter i").style.transform =
       "scaleX(" + Math.min(1, t / length) + ")";
   }

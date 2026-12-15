@@ -76,7 +76,7 @@
   translate:50% -50%;
   opacity:.68;
   pointer-events:none;
-  animation:needle 14s linear infinite;
+  animation:needle .85s ease-out both;
 }
 @keyframes needle{to{rotate:360deg}}
 .in-game:has([data-grade=Paused]):before{animation-play-state:paused}
@@ -274,7 +274,7 @@
   font:700 clamp(21px,6cqw,34px)/1 Work,sans-serif;
   min-height:clamp(45px,8svh,85px);
 }
-.soundcheck :is(#check1,#check2),.pads :is(#lane1,#lane2):after {
+.soundcheck :is(#check1,#check2) {
   background:linear-gradient(#ff814d,#fd5924);
   box-shadow:inset 0 2px 2px #fff6,inset 0 -1px 2px #0006,0 5px #ae3410,0 7px 3px #070707;
 }
@@ -410,3 +410,18 @@
   .in-game .deck-buttons button{min-height:31px;font-size:12px}
   .pads button:after{font-size:15px;inset:86% 4% 7px}
 }
+
+/* Lane-sized buttons stay clear of the note canvas. Only the keycaps are painted. */
+.pads #lane0 { --pad-hi:#ffe6a2; --pad-lo:#e4aa4d; --pad-edge:#9c622a; }
+.pads #lane1 { --pad-hi:#ffad78; --pad-lo:#f1653d; --pad-edge:#ad391c; }
+.pads #lane2 { --pad-hi:#ffc0cf; --pad-lo:#e17b9c; --pad-edge:#a64970; }
+.pads #lane3 { --pad-hi:#c6eadc; --pad-lo:#75bdac; --pad-edge:#477e70; }
+.machine .pads button:after {
+  background:linear-gradient(var(--pad-hi),var(--pad-lo));
+  box-shadow:inset 0 2px 1px #fff8,inset 0 -2px 2px #0005,0 5px var(--pad-edge),0 7px 3px #070707;
+}
+.machine .pads button:active:after {
+  translate:0 3px;
+  box-shadow:inset 0 2px 1px #fff8,0 2px var(--pad-edge);
+}
+.machine .pads button:focus-visible { outline:2px solid var(--pad-hi);outline-offset:-3px }

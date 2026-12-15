@@ -110,70 +110,113 @@ export function newRound(notes) {
   };
 }
 
-const colors = ["#f6f2df", "#ff6a33", "#ff6a33", "#f6f2df"];
+// Four warm-arcade inks, matched to the physical-looking pads in vinyl.css.
+const inks = [
+  ["#ffe6a2", "#c68136", "#64421f", "#4c3826"],
+  ["#ffad78", "#eb572f", "#782d1a", "#46261e"],
+  ["#ffc0cf", "#c76388", "#64394c", "#412831"],
+  ["#c6eadc", "#4e9f92", "#28584c", "#253d36"],
+];
 export function makeHighway(canvas) {
   const c = canvas.getContext("2d");
-  const target=792, flashes=[-2,-2,-2,-2], hits=[];
-  const channel = c.createLinearGradient(0,0,200,0);
-  for (const [at,ink] of [[0,"#090a08"],[.08,"#191b18"],[.5,"#222420"],[.95,"#191a16"],[1,"#10110e"]])
-    channel.addColorStop(at,ink);
-  const wash = c.createLinearGradient(0,target-270,0,target);
-  wash.addColorStop(0,"#fff4d000");
-  wash.addColorStop(1,"#ffdfafbb");
-  function draw(round,t,speed,reduced){
-    c.fillStyle="#11120f";
-    c.fillRect(0,0,800,960);
-    for(let l=0;l<4;l++){
-      const x=l*200;
-      c.save();
-      c.translate(x,0);
-      c.fillStyle=channel;
-      c.fillRect(2,0,196,target+25);
-      c.fillStyle="#ffffff20";
-      for(let j=0;j<target;j+=24) c.fillRect(0,j,j%96?7:16,2);
-      const age=t-flashes[l];
-      const impact=Math.max(0,1-age/.24);
-      if (impact>0) {
-        c.globalAlpha=impact*(reduced?.23:.62);
-        c.fillStyle=wash;
-        c.fillRect(2,target-270,196,286);
-        c.globalAlpha=1;
-      }
-      c.fillStyle=colors[l];
-      c.globalAlpha=.22;
-      c.fillRect(10,target-18,180,36);
-      c.globalAlpha=1;
-      c.fillRect(0,target-2,200,4);
-      for(const dx of [10,186]) c.fillRect(dx,target-17,4,34);
-      if(!reduced && hits[l] && age<.28) {
-        c.globalAlpha=Math.max(0,1-age/.28);
-        for(let j=0;j<11;j++){
-          const travel=age*(400+(j*167)%500);
-          c.fillRect(100+Math.cos(j*3.79)*(38+age*260),target-travel+age*age*1600,4,5+j%6);
+  const target = 792;
+  const flashes = [-2, -2, -2, -2], hits = [];
+  // Bake the ruled channels and engraved note faces once per round.
+  // Only notes and brief feedback change on the audio-clock-driven frame.
+  const layer = (width, height) => {
+    const element = (canvas.ownerDocument || document).createElement("canvas");
+    element.width = width;
+    element.height = height;
+    return [element, element.getContext("2d")];
+  };
+  const [back, bg] = layer(800, 960);
+  bg.fillStyle = "#121410";
+  bg.fillRect(0, 0, 800, 960);
+  const notes = [], washes = [];
+  inks.forEach(([lit, mid, edge, tint], lane) => {
+    const x = lane * 200;
+    const column = bg.createLinearGradient(x, 0, x + 200, 0);
+    column.addColorStop(0, "#111310");
+    column.addColorStop(.55, tint);
+    column.addColorStop(1, "#181713");
+    bg.fillStyle = column;
+    bg.fillRect(x + 2, 0, 196, target + 25);
+    bg.fillStyle = lit + "22";
+    for (let j = 0; j < target; j += 24) bg.fillRect(x + 2, j, j % 96 ? 7 : 18, 2);
+    bg.fillStyle = lit + "35";
+    bg.fillRect(x + 10, target - 14, 180, 28);
+    bg.fillStyle = lit;
+    bg.fillRect(x, target - 2, 200, 4);
+    for (const dx of [10, 186]) bg.fillRect(x + dx, target - 16, 4, 32);
+
+    const wash = c.createLinearGradient(0, target - 250, 0, target);
+    wash.addColorStop(0, lit + "00");
+    wash.addColorStop(1, lit + "aa");
+    washes.push(wash);
+
+    const [tile, g] = layer(184, 49);
+    const shape = () => {
+      g.beginPath();
+      g.moveTo(3, 10); g.lineTo(13, 1); g.lineTo(171, 1);
+      g.lineTo(181, 10); g.lineTo(181, 34); g.lineTo(171, 44);
+      g.lineTo(13, 44); g.lineTo(3, 34); g.closePath();
+    };
+    g.fillStyle = "#080807";
+    g.fillRect(8, 31, 168, 16);
+    const face = g.createLinearGradient(0, 1, 0, 44);
+    face.addColorStop(0, lit);
+    face.addColorStop(.46, mid);
+    face.addColorStop(1, edge);
+    shape(); g.fillStyle = face; g.fill();
+    g.strokeStyle = lit;
+    g.lineWidth = 2;
+    g.stroke();
+    g.fillStyle = edge + "ad";
+    g.fillRect(21, 13, 142, 17);
+    g.fillStyle = lit;
+    g.fillRect(27, 17, 130, 2);
+    g.fillRect(27, 24, 130, 2);
+    g.fillRect(86, 14, 12, 15);
+    notes.push(tile);
+  });
+  let current, first = 0, previousTime = -Infinity;
+  function draw(round, t, speed, reduced) {
+    if (current !== round || t < previousTime) first = 0;
+    current = round;
+    previousTime = t;
+    c.drawImage(back, 0, 0);
+    for (let lane = 0; lane < 4; lane++) {
+      const age = t - flashes[lane];
+      if (age < 0 || age >= .28) continue;
+      const x = lane * 200;
+      c.globalAlpha = Math.max(0, 1 - age / .24) * (reduced ? .23 : .65);
+      c.fillStyle = washes[lane];
+      c.fillRect(x + 2, target - 250, 196, 263);
+      if (!reduced && hits[lane]) {
+        c.globalAlpha = Math.max(0, 1 - age / .28);
+        c.fillStyle = inks[lane][0];
+        for (let j = 0; j < 6; j++) {
+          c.fillRect(x + 28 + j * 24, target - 9 - age * (380 + (j * 137) % 390), 4, 8);
         }
       }
-      c.restore();
     }
-    for (let i=0;i<round.notes.length;i++){
-      const {lane,at}=round.notes[i], gap=at-t;
-      if(gap>speed+.1)break;
-      if(gap<-.19 || round.stats.results[i])continue;
-      const y=Math.round(target-Math.max(-.035,gap)*target/speed);
-      const x=lane*200+10;
-      if(gap<0)c.globalAlpha=Math.max(0,1+gap/.19);
-      c.fillStyle="#080907";
-      c.fillRect(x,y-15,180,44);
-      c.fillStyle=(lane===0||lane===3)?"#8a877c":"#a9370f";
-      c.fillRect(x,y-16,180,38);
-      c.fillStyle=colors[lane];
-      c.fillRect(x,y-18,180,33);
-      c.fillStyle="#ffffffaa";
-      c.fillRect(x,y-18,180,4);
-      c.fillStyle="#25261f77";
-      for(let k=-1;k<=1;k++)c.fillRect(x+88+k*9,y-7,4,11);
-      c.globalAlpha=1;
+    c.globalAlpha = 1;
+    while (first < round.notes.length && round.notes[first].at < t - .19) first++;
+    for (let i = first; i < round.notes.length; i++) {
+      const { lane, at } = round.notes[i], gap = at - t;
+      if (gap > speed + .1) break;
+      if (round.stats.results[i]) continue;
+      const y = Math.round(target - Math.max(-.035, gap) * target / speed);
+      if (gap < 0) c.globalAlpha = Math.max(0, 1 + gap / .19);
+      c.drawImage(notes[lane], lane * 200 + 8, y - 19);
+      c.globalAlpha = 1;
     }
   }
-  return {draw,light(lane,t,grade){flashes[lane]=t;hits[lane]=grade!=="Off beat"}};
+  return {
+    draw,
+    light(lane, t, grade) {
+      flashes[lane] = t;
+      hits[lane] = grade !== "Off beat";
+    },
+  };
 }
-
