@@ -1,4 +1,5 @@
 import * as T from "three";
+import { stageScale } from "./startup.js";
 import { makePressing } from "./pressing.js";
 
 const vertex = `
@@ -41,20 +42,26 @@ uniform float grainWeight, lightAngle;
 varying vec2 uvScreen;
 void main(){
  vec2 p=(uvScreen-center)*vec2(aspect,1.);
- float r=length(p),a=atan(p.y,p.x);
+ float r=length(p);
  float v=1.-smoothstep(.15,1.3,length((uvScreen-.5)*vec2(aspect,1.)));
- float rays=pow((.5+.5*sin(9.*a+2.*spin))*(.5+.5*sin(23.*a-3.*spin+1.7)),3.)*exp(-2.4*r)*smoothstep(0.,.14,r);
- float rings=pow(1.-abs(fract(log(r+.001)*2.4-travel)-.5)*2.,22.)*smoothstep(.06,.35,r)*exp(-1.1*r);
- float halo=exp(-5.2*r),core=exp(-260.*r*r);
- vec3 tint=mix(vec3(1.,.96,.95),accent,.5);
- vec3 dark=(stage*mix(.5,1.,v)+tint*(halo*.26+rays*.15)+rings*.04+vec3(1.,.97,.96)*core*.72)*(1.-dim*.6);
- vec3 day=mix(stage*mix(.9,1.,v),mix(vec3(1.),accent,.2),halo*.3)+rays*.09+core*.3-.025*rings;
+ float halo=exp(-5.2*r);
  float grain=fract(sin(dot(gl_FragCoord.xy+fract(t),vec2(12.9898,78.233)))*43758.5453)-.5;
  vec2 lamp = vec2(.66 + .36*lightAngle, .63);
  float pool = exp(-3.6 * length((uvScreen - lamp)*vec2(aspect,1.)));
  vec3 base = stage * mix(.74,1.,v) + vec3(.029,.023,.019)*halo;
  vec3 wash = mix(keyColor * .092, (keyColor - vec3(.93)) * .15, light);
  base += wash * pool;
+ // The hero needs the studio light and grain, but none of the spiral math.
+ if (arrival == 0. && thread == 0.) {
+   gl_FragColor=vec4(base+grain*.018*grainWeight,1.);
+   return;
+ }
+ float a=atan(p.y,p.x),core=exp(-260.*r*r);
+ float rays=pow((.5+.5*sin(9.*a+2.*spin))*(.5+.5*sin(23.*a-3.*spin+1.7)),3.)*exp(-2.4*r)*smoothstep(0.,.14,r);
+ float rings=pow(1.-abs(fract(log(r+.001)*2.4-travel)-.5)*2.,22.)*smoothstep(.06,.35,r)*exp(-1.1*r);
+ vec3 tint=mix(vec3(1.,.96,.95),accent,.5);
+ vec3 dark=(stage*mix(.5,1.,v)+tint*(halo*.26+rays*.15)+rings*.04+vec3(1.,.97,.96)*core*.72)*(1.-dim*.6);
+ vec3 day=mix(stage*mix(.9,1.,v),mix(vec3(1.),accent,.2),halo*.3)+rays*.09+core*.3-.025*rings;
  vec3 lit = mix(dark,mix(day,vec3(.955,.95,.94),dim*.55),light);
  // A few grooves carry the eye outward from the moving spindle. The
  // logarithmic spacing echoes the increasing depth between the sleeves.
@@ -124,7 +131,6 @@ export function makeVortex(stage, slot, art, entries, state, onFrame) {
     powerPreference: "high-performance",
   });
   renderer.outputColorSpace = T.LinearSRGBColorSpace;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   stage.append(renderer.domElement);
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(50, 1, 0.05, 120);
@@ -243,7 +249,7 @@ export function makeVortex(stage, slot, art, entries, state, onFrame) {
     camera.aspect = w / h;
     camera.fov = cameraFov(camera.aspect);
     camera.updateProjectionMatrix();
-    renderer.setSize(w, h, false);
+    renderer.setDrawingBufferSize(w, h, stageScale(w, h, devicePixelRatio));
     bgUniform.aspect.value = w / h;
   }
   new ResizeObserver(resize).observe(stage);
@@ -292,6 +298,12 @@ export function makeVortex(stage, slot, art, entries, state, onFrame) {
       c.sign = Math.random() < 0.5 ? -1 : 1;
     });
   }
+  // Start the hidden sleeve shaders before scrolling and spread the six
+  // mipmap uploads over separate frames instead of one burst at first use.
+  const programs = renderer.compileAsync(scene, camera);
+  let priming = true;
+  let uploaded = 0, finishWarmup;
+  const ready = new Promise(resolve => { finishWarmup = resolve; });
   function draw(stamp) {
     raf = 0;
     // Side B covers the entire stage. Leave the GPU free for the rhythm game.
@@ -300,11 +312,7 @@ export function makeVortex(stage, slot, art, entries, state, onFrame) {
       if (visible && !document.hidden) raf = requestAnimationFrame(draw);
       return;
     }
-    // Keep phones from rendering more than 30 times per second.
-    if (w <= 760 && last && stamp - last < 31) {
-      if (visible && !document.hidden) raf = requestAnimationFrame(draw);
-      return;
-    }
+    if (uploaded < textures.length) renderer.initTexture(textures[uploaded++]);
     const dt = Math.min(0.05, (stamp - (last || stamp)) / 1000);
     last = stamp;
     const reduced = state.reduced,
@@ -376,36 +384,31 @@ export function makeVortex(stage, slot, art, entries, state, onFrame) {
     bgUniform.keyColor.value.fromArray(ambient.rgb).multiplyScalar(1/255);
     bgUniform.grainWeight.value = ambient.grain;
     bgUniform.lightAngle.value = ambient.angle;
-    const box = slot.getBoundingClientRect(),
-      screen = stage.getBoundingClientRect();
     const tangent = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
-    const distance =
-      (2.5 * h) /
-      (2 * Math.max(40, Math.min(box.width, box.height * 1.6)) * tangent);
-    target
-      .set(
-        ((((box.left + box.width / 2 - screen.left) / w) * 2 - 1) *
-          distance *
-          tangent *
-          w) /
-          h,
-        (1 - ((box.top + box.height / 2 - screen.top) / h) * 2) *
-          distance *
-          tangent,
-        -distance,
-      )
-      .applyMatrix4(camera.matrixWorld);
-    tilt
-      .copy(camera.quaternion)
-      .multiply(
-        new T.Quaternion().setFromEuler(
-          euler.set(
-            reduced ? 0 : mouse.y * 0.1,
-            reduced ? 0 : -mouse.x * 0.14,
-            0,
-          ),
-        ),
-      );
+    // Only a peeling sleeve needs the panel's dimensions.
+    if (flight >= 0 || cards.some(card => card.progress > 0)) {
+      const box = slot.getBoundingClientRect(),
+        screen = stage.getBoundingClientRect();
+      const distance =
+        (2.5 * h) /
+        (2 * Math.max(40, Math.min(box.width, box.height * 1.6)) * tangent);
+      target
+        .set(
+          ((((box.left + box.width / 2 - screen.left) / w) * 2 - 1) *
+            distance *
+            tangent *
+            w) /
+            h,
+          (1 - ((box.top + box.height / 2 - screen.top) / h) * 2) *
+            distance *
+            tangent,
+          -distance,
+        )
+        .applyMatrix4(camera.matrixWorld);
+      tilt.setFromEuler(euler.set(
+        reduced ? 0 : mouse.y * .1, reduced ? 0 : -mouse.x * .14, 0
+      )).premultiply(camera.quaternion);
+    }
     cards.forEach((c, j) => {
       let x = T.MathUtils.euclideanModulo(j - disp, count);
       if (x > count - 0.95) x -= count;
@@ -435,6 +438,11 @@ export function makeVortex(stage, slot, art, entries, state, onFrame) {
       // delay disappears before the first section becomes interactive.
       const bloom = reduced ? arrival :
         smooth(state.handoff, .36 + Math.max(0, x) * .032, .975);
+      if (bloom === 0) {
+        m.visible = false;
+        u.alpha.value = 0;
+        return;
+      }
       const angle =
         (tall ? 1.95 : 2.75) +
         (reduced ? 0 : (1 - bloom) * 2.05) -
@@ -505,6 +513,10 @@ export function makeVortex(stage, slot, art, entries, state, onFrame) {
     pose.opacity *= 1 - dim * .88;
     pressing(camera, aperture, w, h, state.light, ambient);
     renderer.render(scene, camera);
+    if (finishWarmup && uploaded === textures.length) {
+      finishWarmup();
+      finishWarmup = null;
+    }
     const hit = inside && !state.blocked ? pick() : -1;
     if (hit !== over) {
       over = hit;
@@ -513,6 +525,7 @@ export function makeVortex(stage, slot, art, entries, state, onFrame) {
     if (visible && !document.hidden) raf = requestAnimationFrame(draw);
   }
   function loop() {
+    if (priming) return;
     cancelAnimationFrame(raf);
     last = 0;
     if (visible && !document.hidden) raf = requestAnimationFrame(draw);
@@ -522,8 +535,17 @@ export function makeVortex(stage, slot, art, entries, state, onFrame) {
     loop();
   }).observe(stage);
   document.addEventListener("visibilitychange", loop);
-  loop();
+  // A driver without parallel compilation can always finish on first draw.
+  function begin() {
+    if (!priming) return;
+    priming = false;
+    clearTimeout(deadline);
+    loop();
+  }
+  const deadline = setTimeout(begin, 1500);
+  programs.then(begin, begin);
   return {
+    ready,
     open,
     hit(event) {
       point(event);

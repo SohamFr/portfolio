@@ -1,4 +1,5 @@
 import "./style.css";
+import { settleFrames } from "./startup.js";
 import { lighting, spotlight, followSpot, projectFeed } from "./live.js";
 import "./vinyl.css";
 import "./pressing.css";
@@ -122,8 +123,20 @@ function pixelPortrait() {
   if (location.protocol !== "file:") print = pixels;
   wakeFallback?.();
 }
-if (source.complete) pixelPortrait();
-else source.addEventListener("load", pixelPortrait, { once: true });
+const portraitReady = new Promise(resolve => {
+  async function prepare() {
+    // Decode off the rendering path when available. Cached images can
+    // already be complete when the module starts.
+    try { await source.decode?.(); } catch { /* Try the loaded image. */ }
+    try { pixelPortrait(); } catch { source.classList.add("backup"); }
+    resolve();
+  }
+  if (source.complete) prepare();
+  else {
+    source.addEventListener("load", prepare, { once: true });
+    source.addEventListener("error", resolve, { once: true });
+  }
+});
 printArtwork();
 for (const button of document.querySelectorAll(".print")) {
   button.addEventListener("click", () => {
@@ -298,47 +311,59 @@ function travelTo(position, immediate = false) {
     readScroll();
   }
 }
-// Reveal the page on the next paint after the first rendered frame.
-// Never gate interaction, wait on the portrait download, or replay on return.
+// The loader sits above a running scene. Animate only after the first
+// texture uploads, font layout and portrait decode have settled.
 function prepareLeadIn() {
-  const cover = document.querySelector(".lead-in");
+  const cover = $(".lead-in");
   if (!cover) return;
   if (reduced.matches) {
     cover.hidden = true;
     return;
   }
   const events = new AbortController();
+  const { signal } = events;
   const dismiss = () => {
     events.abort();
     cover.remove();
+    opening = false;
   };
   const style = getComputedStyle(cover);
   if (style.visibility === "hidden" || style.animationName === "none") return dismiss();
-  const options = { passive: true, capture: true, signal: events.signal };
-  for (const type of ["pointerdown", "wheel", "keydown", "scroll", "pagehide"])
-    window.addEventListener(type, dismiss, options);
+  opening = true;
+  const options = { passive: true, capture: true, signal };
+  const skip = () => {
+    if (!opening) return;
+    // Start a skip at the current opacity, even mid-dissolve.
+    cover.style.opacity = getComputedStyle(cover).opacity;
+    cover.classList.add("skipping");
+    opening = false;
+  };
+  for (const type of ["pointerdown", "wheel", "keydown", "scroll"])
+    window.addEventListener(type, skip, options);
+  window.addEventListener("pagehide", dismiss, options);
   reduced.addEventListener("change", dismiss, options);
   cover.addEventListener("animationend", event => {
     if (event.target === cover) dismiss();
   }, options);
-  return () => requestAnimationFrame(() => {
-    if (events.signal.aborted) return;
-    if (locked() || state.handoff > 0 || window.scrollY > 0) return dismiss();
-    window.addEventListener("resize", dismiss, options);
+
+  const earliest = performance.now() + 650;
+  return async (rendered) => {
+    await Promise.allSettled([rendered, portraitReady, document.fonts.ready]);
+    if (signal.aborted || !opening) return;
+    await settleFrames(requestAnimationFrame, earliest, signal);
+    if (signal.aborted || !opening) return;
+    if (locked() || state.handoff > 0 || window.scrollY > 0) return skip();
+    window.addEventListener("resize", skip, options);
     const disc = cover.firstElementChild;
     disc.style.setProperty("--dx", (layout.x - .5) * pin.clientWidth + "px");
     disc.style.setProperty("--dy", (layout.y - .5) * pin.clientHeight + "px");
-    // Outer groove radius in the 144px SVG.
     disc.style.setProperty("--zoom", layout.radius / 70);
     cover.classList.add("cued");
-  });
+  };
 }
-let cue = prepareLeadIn();
+let opening = false;
+const cue = prepareLeadIn();
 function frame(display, hover, x, y, dt) {
-  if (cue && (scene || fallback)) {
-    cue();
-    cue = null;
-  }
   cx = x;
   cy = y;
   const h = state.handoff;
@@ -533,7 +558,7 @@ function dismissReveal() {
   wakeFallback?.();
 }
 function pointAtRecord(e) {
-  if (state.handoff > 0 || locked() || !e.isPrimary) return;
+  if (opening || state.handoff > 0 || locked() || !e.isPrimary) return;
   const bounds = pin.getBoundingClientRect();
   const x = (e.clientX - bounds.left) / bounds.width;
   const y = (e.clientY - bounds.top) / bounds.height;
@@ -658,8 +683,11 @@ function centerFallback(i) {
 }
 async function start() {
   art = await makeCardArt(entries);
+  // Present the spinner between canvas painting and WebGL setup.
+  if (opening) await new Promise(requestAnimationFrame);
   try {
     scene = makeVortex(stage, $(".slot"), art, entries, state, frame);
+    cue?.(scene.ready);
     updateLock();
     if (state.caseId >= 0) scene.open(state.caseId);
   } catch (error) {
@@ -706,6 +734,7 @@ async function start() {
     addEventListener("scroll", wake);
     reduced.addEventListener("change", wake);
     tick();
+    cue?.(Promise.allSettled([...fallback.children].map(button => button.firstElementChild?.decode?.())));
   }
 }
 start();

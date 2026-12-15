@@ -107,13 +107,15 @@ html:has(.runway)::-webkit-scrollbar {
   color: var(--ink);
   background: var(--paper);
   /* Independent escape hatch if the bundle stalls or fails. */
-  animation: release-cover .25s 4s forwards;
+  animation: release-cover .35s 10s forwards;
+  will-change: opacity;
 }
 .lead-disc {
   width: 144px;
   height: 144px;
   border-radius: 50%;
   position: relative;
+  will-change: transform;
 }
 .lead-disc::before {
   content: "";
@@ -124,34 +126,45 @@ html:has(.runway)::-webkit-scrollbar {
     conic-gradient(from 40deg, transparent 1%, currentColor 14%, transparent 26% 50%, currentColor 64%, transparent 76%);
   mask-image: radial-gradient(circle, transparent 44%, black 46%);
   opacity: .16;
-  animation: lead-turn 6s linear infinite;
+  animation: lead-turn 9s linear infinite;
+  will-change: transform;
 }
 .lead-disc svg {
   display: block;
-  animation: cue-disc .34s cubic-bezier(.2,.75,.22,1) both;
+  position: absolute;
+  inset: 0;
   overflow: visible;
   width: 100%;
   height: 100%;
 }
 .lead-grooves {
   transform-origin: center;
-  animation: lead-turn 1.6s linear infinite;
+  animation: lead-turn 2.8s linear infinite;
+  will-change: transform;
+}
+.lead-mark {
+  will-change: opacity;
+  animation: cue-disc .58s cubic-bezier(.2,.75,.22,1) backwards;
 }
 .lead-in.cued {
   /* A distinct name starts a fresh clock, even after a slow download. */
-  animation: lift-needle .34s .44s ease-in-out both;
+  animation: lift-needle .56s .74s ease-in-out both;
+}
+.lead-in.skipping {
+  animation: skip-lead .16s ease-out forwards;
 }
 .cued .lead-disc {
   transform: translate3d(var(--dx), var(--dy), 0) scale(var(--zoom));
-  transition: transform .58s cubic-bezier(.64,0,.2,1);
+  transition: transform 1s cubic-bezier(.55,0,.24,1);
 }
 .cued .lead-mark {
   opacity: 0;
-  transition: opacity .24s .08s ease;
+  transition: opacity .42s .08s ease-in-out;
 }
+@keyframes skip-lead { to { opacity: 0; } }
 @keyframes release-cover { to { opacity: 0; visibility: hidden; } }
 @keyframes lead-turn { to { transform: rotate(1turn); } }
-@keyframes cue-disc { from { opacity: 0; transform: scale(.78); } }
+@keyframes cue-disc { from { opacity: 0; transform: scale(.92); } }
 @keyframes lift-needle { to { opacity: 0; visibility: hidden; } }
 @media (prefers-reduced-motion: reduce), (scripting: none) {
   .lead-in { display: none; }

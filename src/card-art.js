@@ -5,21 +5,31 @@ export async function makeCardArt(entries) {
     document.fonts.load("600 140px Work"),
     document.fonts.load("italic 150px Baskervville"),
   ]);
-  return entries.map(({ name, color }, index) => {
+  const sleeves = [];
+  for (const [index, { name, color }] of entries.entries()) {
+    // Give input and compositing a turn between large canvas operations.
+    if (index && globalThis.scheduler?.yield) await globalThis.scheduler.yield();
     const canvas = document.createElement("canvas");
     canvas.width = 1280;
     canvas.height = 800;
     const ctx = canvas.getContext("2d");
-    ctx.fillStyle = color;
-    ctx.fillRect(0, 0, 1280, 800);
-    const pixels = ctx.getImageData(0, 0, 1280, 800);
+    // Tile a small sample of paper. Reading all six 1280x800 canvases back
+    // from the GPU made loading hitch, even though the grain is stationary.
+    const paper = document.createElement("canvas");
+    paper.width = paper.height = 192;
+    const grain = paper.getContext("2d", { willReadFrequently: true });
+    grain.fillStyle = color;
+    grain.fillRect(0, 0, paper.width, paper.height);
+    const pixels = grain.getImageData(0, 0, paper.width, paper.height);
     for (let i = 0; i < pixels.data.length; i += 4) {
       const noise = (Math.random() - 0.5) * 23;
       pixels.data[i] += noise;
       pixels.data[i + 1] += noise;
       pixels.data[i + 2] += noise;
     }
-    ctx.putImageData(pixels, 0, 0);
+    grain.putImageData(pixels, 0, 0);
+    ctx.fillStyle = ctx.createPattern(paper, "repeat");
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = ctx.strokeStyle = "#191918";
     ctx.font = "500 30px Work";
     ctx.letterSpacing = "2px";
@@ -92,6 +102,7 @@ export async function makeCardArt(entries) {
     ctx.font = "italic " + size + "px Baskervville";
     ctx.letterSpacing = "-" + Math.round(size * 0.066) + "px";
     ctx.fillText(name, 53, 712, 1160);
-    return canvas;
-  });
+    sleeves.push(canvas);
+  }
+  return sleeves;
 }
