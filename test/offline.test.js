@@ -137,6 +137,7 @@ test("offline boot, reduced motion, section navigation, guest song and sleeve ex
   assert.match(find("#local-time").textContent, /^\d{2}:\d{2}:\d{2}$/);
   assert.ok(find("#local-zone").textContent);
   assert.equal(find(".location").hidden, false);
+  assert.equal(find(".lead-in").hidden, true, "reduced motion skips the opening record");
   const strip = find(".stage").children[0];
   assert.equal(strip.className, "fallback");
   assert.equal(strip.children.length, 6);

@@ -298,7 +298,47 @@ function travelTo(position, immediate = false) {
     readScroll();
   }
 }
+// Reveal the page on the next paint after the first rendered frame.
+// Never gate interaction, wait on the portrait download, or replay on return.
+function prepareLeadIn() {
+  const cover = document.querySelector(".lead-in");
+  if (!cover) return;
+  if (reduced.matches) {
+    cover.hidden = true;
+    return;
+  }
+  const events = new AbortController();
+  const dismiss = () => {
+    events.abort();
+    cover.remove();
+  };
+  const style = getComputedStyle(cover);
+  if (style.visibility === "hidden" || style.animationName === "none") return dismiss();
+  const options = { passive: true, capture: true, signal: events.signal };
+  for (const type of ["pointerdown", "wheel", "keydown", "scroll", "pagehide"])
+    window.addEventListener(type, dismiss, options);
+  reduced.addEventListener("change", dismiss, options);
+  cover.addEventListener("animationend", event => {
+    if (event.target === cover) dismiss();
+  }, options);
+  return () => requestAnimationFrame(() => {
+    if (events.signal.aborted) return;
+    if (locked() || state.handoff > 0 || window.scrollY > 0) return dismiss();
+    window.addEventListener("resize", dismiss, options);
+    const disc = cover.firstElementChild;
+    disc.style.setProperty("--dx", (layout.x - .5) * pin.clientWidth + "px");
+    disc.style.setProperty("--dy", (layout.y - .5) * pin.clientHeight + "px");
+    // Outer groove radius in the 144px SVG.
+    disc.style.setProperty("--zoom", layout.radius / 70);
+    cover.classList.add("cued");
+  });
+}
+let cue = prepareLeadIn();
 function frame(display, hover, x, y, dt) {
+  if (cue && (scene || fallback)) {
+    cue();
+    cue = null;
+  }
   cx = x;
   cy = y;
   const h = state.handoff;

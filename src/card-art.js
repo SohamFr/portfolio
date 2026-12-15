@@ -1,6 +1,7 @@
 // Section covers are printed once into the WebGL textures.
 export async function makeCardArt(entries) {
-  await Promise.all([
+  // System fonts can still draw the sleeves if a font fails to decode.
+  await Promise.allSettled([
     document.fonts.load("600 140px Work"),
     document.fonts.load("italic 150px Baskervville"),
   ]);

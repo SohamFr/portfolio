@@ -96,6 +96,66 @@ html:has(.runway)::-webkit-scrollbar {
   isolation: isolate;
   background: var(--paper);
 }
+/* The lead-in and the pressing share the pin's coordinate system. */
+.lead-in {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  background: var(--paper);
+  /* Independent escape hatch if the bundle stalls or fails. */
+  animation: release-cover .25s 4s forwards;
+}
+.lead-disc {
+  width: 144px;
+  height: 144px;
+  border-radius: 50%;
+  position: relative;
+}
+.lead-disc::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: inherit;
+  background: repeating-radial-gradient(circle, transparent 0 2px, currentColor 2.35px 2.65px, transparent 3px),
+    conic-gradient(from 40deg, transparent 1%, currentColor 14%, transparent 26% 50%, currentColor 64%, transparent 76%);
+  mask-image: radial-gradient(circle, transparent 44%, black 46%);
+  opacity: .16;
+  animation: lead-turn 6s linear infinite;
+}
+.lead-disc svg {
+  display: block;
+  animation: cue-disc .34s cubic-bezier(.2,.75,.22,1) both;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+}
+.lead-grooves {
+  transform-origin: center;
+  animation: lead-turn 1.6s linear infinite;
+}
+.lead-in.cued {
+  /* A distinct name starts a fresh clock, even after a slow download. */
+  animation: lift-needle .34s .44s ease-in-out both;
+}
+.cued .lead-disc {
+  transform: translate3d(var(--dx), var(--dy), 0) scale(var(--zoom));
+  transition: transform .58s cubic-bezier(.64,0,.2,1);
+}
+.cued .lead-mark {
+  opacity: 0;
+  transition: opacity .24s .08s ease;
+}
+@keyframes release-cover { to { opacity: 0; visibility: hidden; } }
+@keyframes lead-turn { to { transform: rotate(1turn); } }
+@keyframes cue-disc { from { opacity: 0; transform: scale(.78); } }
+@keyframes lift-needle { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce), (scripting: none) {
+  .lead-in { display: none; }
+}
 .pin:after,
 .print-face:after {
   content: "";
