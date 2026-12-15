@@ -94,3 +94,30 @@
   .foot, .pin header { font-size: 12px; }
   .foot > div { gap: 7px; }
 }
+/* Keep controls readable where the record passes under the page edges. */
+.pin header::before, .foot::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(-1 * var(--g));
+  pointer-events: none;
+  z-index: -1;
+  background: var(--paper);
+}
+.foot { isolation: isolate; }
+.pin .photo :is(img,canvas) {
+  left: calc(var(--face-x) + var(--portrait-dx));
+  top: calc(var(--face-y) + var(--portrait-dy));
+}
+@media (min-width: 981px) and (min-height: 591px) {
+  .intro h1 { font-size: min(13vw, 21svh, 246px); }
+}
+@media (max-width: 760px) and (orientation: portrait),
+       (max-width: 760px) and (min-height: 591px) {
+  .foot::before { display: none; }
+  .intro { bottom: max(14.8%, 84px); }
+  .intro h1 { font-size: min(20.6vw, 11.5svh); }
+}
+@media (max-width: 760px) and (max-height: 700px) and (orientation: portrait) {
+  .intro { bottom: 78px; }
+  .intro h1 { font-size: min(18.5vw, 10.2svh); }
+}

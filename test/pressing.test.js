@@ -111,11 +111,23 @@ test("the home target is registered to the spindle in both motion modes", () => 
   }
 });
 
-test("phone record has clear space above and below, including a short viewport", () => {
+test("phone crops at the navigation edge and clears the label and intro", () => {
   for (const [w,h,top] of [[300,568,280],[375,650,300],[390,844,490],[600,810,381]]) {
     const {x,y,radius} = recordLayout(w,h,top);
-    assert.ok(y*h-radius>=75 && y*h+radius<=top-13);
-    assert.ok(x*w-radius>0 && x*w+radius<w);
+    assert.ok(y*h - radius < 66 && y*h + radius <= top - 27);
+    assert.ok(y*h - .32*radius > 66);
+    assert.ok(Math.abs((y*h+radius-66)/(2*radius) - .705) < .001);
+    assert.equal(x,.5);
+  }
+});
+
+test("desktop crops the rim on the right and the whole label stays on screen", () => {
+  for (const [w,h] of [[1440,900],[1920,1080],[1024,768],[768,1024],[844,390]]) {
+    const {x,y,radius} = recordLayout(w,h);
+    assert.ok(x*w+radius > w && x*w+.32*radius < w);
+    assert.ok(x*w-radius > .51*w);
+    assert.ok(Math.abs((w-x*w+radius)/(2*radius) - .715) < .001);
+    assert.equal(y,.5);
   }
 });
 

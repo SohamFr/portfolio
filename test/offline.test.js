@@ -173,7 +173,7 @@ test("offline boot, reduced motion, section navigation, guest song and sleeve ex
   assert.equal(portrait.hidden,true);
   point("pointermove", 880, 350);
   assert.equal(portrait.hidden,false);
-  point("pointermove", 1100, 560);
+  point("pointermove", 740, 610);
   assert.equal(portrait.hidden,true);
   point("pointerdown", 880, 350,"touch");
   assert.equal(portrait.hidden,false);

@@ -201,6 +201,8 @@ function viewport() {
   pin.style.setProperty("--print-x", layout.x*100+"%");
   pin.style.setProperty("--print-y", layout.y*100+"%");
   pin.style.setProperty("--print-side", layout.side+"px");
+  pin.style.setProperty("--portrait-dx", layout.faceX*layout.radius+"px");
+  pin.style.setProperty("--portrait-dy", layout.faceY*layout.radius+"px");
   dismissReveal();
   spot = spotlight(layout.x, layout.y, state.reduced);
   maskSize = small && !wide

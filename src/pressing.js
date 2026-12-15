@@ -49,13 +49,19 @@ export function overRecord(layout, w, h, x, y) {
 export function recordLayout(w, h, introTop = h*.54) {
   const landscape = h <= 590 && w > h;
   const phone = w <= 760 && !landscape;
-  const x = landscape ? .72 : phone ? .5 : .69;
-  const top = 66 + 10, bottom = Math.min(h*.55, introTop - 14);
-  const y = landscape ? .50 : phone ? (top+bottom)/(2*h) : .49;
-  const radius = phone ? Math.min(.435*w, Math.max(1,(bottom-top)/2))
-    : Math.max(1, Math.min(.265*w, .367*h, h/2 - (landscape ? 54 : 84)));
-  const side = Math.min(2.38*radius, (phone ? 1.1 : landscape ? .6 : .58)*w);
-  return { x, y, side, radius, phone };
+  // Crop along a single axis. Leave the entire paper label inside the
+  // viewport and keep the phone's top strip free for navigation.
+  const nav = 66;
+  const radius = phone
+    ? Math.max(1, Math.min(.545*w, (introTop - nav - 28)/1.41))
+    : Math.min((w <= 980 ? .31 : .34)*w, .468*h);
+  const x = phone ? .5 : 1 - .43*radius/w;
+  const y = phone ? (nav + .41*radius)/h : .5;
+  const side = Math.min(2.15*radius, (phone ? 1.05 : landscape ? .57 : .56)*w);
+  // Aim the portrait into the visible part of the vinyl.
+  const faceX = phone ? 0 : -.19;
+  const faceY = phone ? .24 : 0;
+  return { x, y, side, radius, phone, faceX, faceY };
 }
 
 export function pressingPose(layout, core, w, h, progress, pixels, reduced, reveal = 0) {
@@ -82,6 +88,7 @@ export function pressingPose(layout, core, w, h, progress, pixels, reduced, reve
     opacity: fixedHub ? smooth(progress,.5,.85) : cue.alpha,
     pitch: Math.min(72, Math.max(28, layout.radius/(layout.phone ? 3.5 : 4.15))),
     scaleUV: layout.radius/layout.side,
+    faceX: layout.faceX, faceY: layout.faceY,
   };
 }
 
@@ -94,7 +101,7 @@ varying vec2 local;
 uniform sampler2D portrait;
 uniform vec3 windowSpot;
 uniform float reveal, pitch, scaleUV;
-uniform vec2 rotation;
+uniform vec2 rotation, faceOffset;
 
 void main() {
   float r = length(local);
@@ -138,7 +145,7 @@ void main() {
   // The idle vinyl is completely independent of portrait information.
   if (reveal > 0.) {
     float mask = reveal * (1.-smoothstep(.36,1.,d)) * (1.-smoothstep(.84,.99,r));
-    vec2 uv = local * scaleUV + vec2(.43,.64);
+    vec2 uv = (local - faceOffset) * scaleUV + vec2(.43,.64);
     vec4 pixel = textureLod(portrait,uv,0.);
     float luma = dot(pixel.rgb,vec3(.299,.587,.114));
     vec3 snapshot = clamp((luma-.5)*1.1+.5,0.,1.) * vec3(1.04,.962,.848);
@@ -188,6 +195,7 @@ export function makePressing(scene) {
   const u = {
     portrait: { value: photo },
     windowSpot: { value: new T.Vector3() },
+    faceOffset: { value: new T.Vector2() },
     rotation: { value: new T.Vector2(1,0) },
     reveal: { value: 0 },
     pitch: { value: 55 },
@@ -240,6 +248,7 @@ export function makePressing(scene) {
     u.reveal.value = print ? face : 0;
     u.pitch.value = Math.min(pose.pitch, pose.radius * .29);
     u.scaleUV.value = pose.scaleUV;
+    u.faceOffset.value.set(pose.faceX, -pose.faceY);
     const tan = Math.tan(T.MathUtils.degToRad(camera.fov / 2)), z = 6 + 16*cue.unwind;
     object.position.set(
       (pose.x * 2 - 1) * z * tan * width / height,
