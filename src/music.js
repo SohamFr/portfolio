@@ -57,7 +57,7 @@ export function jaipur(song) {
   const rate = 24000,
     beat = 60 / song.bpm;
   const pcm = new Float32Array(Math.ceil(beat * 48 * rate));
-  const notes = [];
+  const notes = [], accents = [];
   let seed = 7543;
   const random = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2147483648 - 1;
@@ -104,7 +104,7 @@ export function jaipur(song) {
       for(let j=0;j<8;j++) {
         const t=base+(j/2+(j%2 ? (broken?.085:keys?.047:0):0))*beat;
         const accent=song.steps.includes(j);
-        if(bar && accent) notes.push(t);
+        if (bar) (accent ? notes : accents).push(t);
         if(j===0 || j===(broken?5:4)) {
           write(t,.36,s=>.56*Math.sin(tau*(49*s+1.38*(1-Math.exp(-57*s))))*Math.exp(-12*s));
           tone(t,chord[0]-12,.39,beat*2.6);
@@ -128,7 +128,11 @@ export function jaipur(song) {
     }
     for (let j = 0; j < 4; j++) {
       const t = base + j * beat;
-      if (bar > 0) notes.push(t);
+      if (bar > 0) {
+        notes.push(t);
+        // Follow the picked offbeat when present, otherwise the swung hat.
+        accents.push(t + beat * (j === 1 || j === 2 ? 0.5 : 0.52));
+      }
       if (j % 2 === 0) {
         write(
           t,
@@ -185,85 +189,104 @@ export function jaipur(song) {
       Math.tanh((pcm[i] + (i >= delay ? 0.23 * pcm[i - delay] : 0)) * 1.28) *
       Math.min(1, (pcm.length - i) / (rate * 0.45));
   }
-  return { rate, pcm, notes, duration: pcm.length / rate };
+  const subdivisions = notes.map((t, i) => accents.find(at =>
+    at > t && at < (notes[i + 1] ?? Infinity)) ?? null);
+  return { rate, pcm, notes, subdivisions, duration: pcm.length / rate };
 }
 
-// Find the most active continuous passage, then identify attacks in two bands.
-// A moving noise floor and peak suppression keep quiet music and dense drums playable.
+// Measure channels separately so a panned beat or an inverted stereo pair
+// survives. Filter coefficients are derived from the actual decode rate.
 export function chart(audio) {
-  const rate = audio.sampleRate,
-    hop = Math.round(rate * 0.01);
-  const seconds = hop / rate,
-    raw = audio.getChannelData(0);
   if (audio.duration < 6) throw Error("Choose at least six seconds of music.");
-  const energy = [],
-    flux = [];
-  let low = 0,
-    lastBass = 0,
-    lastHigh = 0;
-  for (let i = 0; i + hop <= raw.length; i += hop) {
-    let bass = 0,
-      high = 0;
-    for (let j = i; j < i + hop; j++) {
-      low += (raw[j] - low) * 0.045;
-      bass += low * low;
-      high += (raw[j] - low) ** 2;
+  const rate = audio.sampleRate;
+  const hop = Math.round(rate * .005);
+  const seconds = hop / rate;
+  const channels = Array.from({length: audio.numberOfChannels || 1},
+    (_, i) => audio.getChannelData(i));
+  const frames = Math.floor(channels[0].length / hop);
+  const span = Math.min(frames, Math.floor(30 / seconds));
+  const lowPass = 1 - Math.exp(-tau * 160 / rate);
+  const highPass = 1 - Math.exp(-tau * 2400 / rate);
+  const bands = Array.from({length: 3}, () => new Float32Array(frames));
+  let waveChannel = 0, loudest = 0;
+  channels.forEach((samples, channel) => {
+    let low = 0, body = 0, power = 0;
+    for (let i = 0; i < frames; i++) {
+      let bass = 0, mid = 0, treble = 0;
+      for (let j = i * hop; j < (i + 1) * hop; j++) {
+        const sample = samples[j];
+        low += lowPass * (sample - low);
+        body += highPass * (sample - body);
+        bass += low * low;
+        mid += (body - low) ** 2;
+        treble += (sample - body) ** 2;
+      }
+      bands[0][i] += bass / hop;
+      bands[1][i] += mid / hop;
+      bands[2][i] += treble / hop;
+      power += bass + mid + treble;
     }
-    const b = Math.sqrt(bass / hop),
-      h = Math.sqrt(high / hop);
-    energy.push(b + h);
-    flux.push(Math.max(0, b - lastBass) + Math.max(0, h - lastHigh) * 1.25);
-    lastBass = b;
-    lastHigh = h;
+    if (power > loudest) { waveChannel = channel; loudest = power; }
+  });
+  // Compare a 20 ms envelope with the preceding window. Combine relative
+  // rises with absolute energy to pick out hats over bass and softer verses.
+  const flux = new Float32Array(frames);
+  const energy = new Float32Array(frames);
+  for (const band of bands) {
+    let sum = 0;
+    const previous = new Float32Array(4);
+    for (let i = 0; i < frames; i++) {
+      sum += band[i] - (band[i - 4] || 0);
+      const rms = Math.sqrt(Math.max(0, sum) / 4);
+      energy[i] += rms;
+      flux[i] += Math.max(0, rms - previous[i % 4]) / Math.sqrt(.003 + rms);
+      previous[i % 4] = rms;
+    }
   }
-  const span = Math.min(energy.length, Math.floor(30 / seconds));
-  let sum = 0,
-    peak = 0,
-    start = 0;
-  for (let i = 0; i < energy.length; i++) {
-    sum += energy[i] - (i >= span ? energy[i - span] : 0);
-    if (i >= span - 1 && sum > peak) {
-      peak = sum;
+  // Prefer a rhythmically active passage over an equally loud sustained sound.
+  let total = 0, peak = 0, start = 0;
+  for (let i = 0; i < frames; i++) {
+    total += flux[i] + energy[i] * .05;
+    if (i >= span) total -= flux[i - span] + energy[i - span] * .05;
+    if (i >= span - 1 && total > peak) {
+      peak = total;
       start = i + 1 - span;
     }
   }
-  if (peak / span < 0.0001)
+  if (loudest / channels[0].length < 1e-8)
     throw Error("This recording is too quiet. Try a different song.");
+
   const attacks = [];
-  for (let i = start + Math.ceil(1.5 / seconds); i < start + span - 35; i++) {
-    if (flux[i] < flux[i - 1] || flux[i] <= flux[i + 1]) continue;
-    let floor = 0;
-    for (let j = i - 30; j <= i + 30; j++) floor += flux[j];
-    const strength = flux[i] - (floor / 61) * 1.7;
-    if (strength > (peak / span) * 0.018) attacks.push({ i, strength });
+  for (let i = start + Math.floor(1.5 / seconds); i < start + span - Math.ceil(.32 / seconds); i++) {
+    if (flux[i] <= flux[i - 1] || flux[i] < flux[i + 1]) continue;
+    let mean = 0, square = 0;
+    for (let j = i - 60; j <= i + 60; j++) {
+      mean += flux[j];
+      square += flux[j] ** 2;
+    }
+    mean /= 121;
+    const deviation = Math.sqrt(Math.max(0, square / 121 - mean ** 2));
+    if (flux[i] < Math.max(.004, mean * 1.55 + deviation * .9, Math.sqrt(energy[i]) * .095)) continue;
+    // Backtrack from the peak to the attack edge, compensating for the
+    // envelope window without snapping swing or tempo changes to a BPM grid.
+    let edge = i;
+    while (edge > i - 5 && flux[edge - 1] > flux[i] * .25) edge--;
+    const t = (edge - start) * seconds;
+    if (t >= 1.49) attacks.push({ t, strength: flux[i] - mean });
   }
   attacks.sort((a, b) => b.strength - a.strength);
   const notes = [];
-  for (const { i } of attacks) {
-    const t = (i - start) * seconds;
-    if (notes.every((other) => Math.abs(t - other) > 0.43)) notes.push(t);
-  }
+  for (const {t} of attacks)
+    if (notes.every(other => Math.abs(t - other) >= .32)) notes.push(t);
   if (notes.length < 4)
     throw Error("I can’t find a steady pulse here. Try a song with drums.");
-  const ordered = notes.sort((a, b) => a - b);
-  const subdivisions = ordered.map((t, i) => {
-    const end = ordered[i + 1] ?? span * seconds;
-    const attack = attacks.find((a) => {
-      const beat = (a.i - start) * seconds;
-      return (
-        beat - t > 0.19 &&
-        end - beat > 0.19 &&
-        Math.abs(beat - (end + t) / 2) < 0.125
-      );
-    });
-    return attack ? (attack.i - start) * seconds : null;
+  notes.sort((a, b) => a - b);
+  const subdivisions = notes.map((t, i) => {
+    const end = notes[i + 1] ?? span * seconds;
+    return attacks.find(a => a.t - t >= .19 && end - a.t >= .19)?.t ?? null;
   });
-  return {
-    offset: start * seconds,
-    duration: span * seconds,
-    notes: ordered,
-    subdivisions,
-  };
+  return {offset: start * seconds, duration: Math.min(30, span * seconds),
+    notes, subdivisions, waveChannel};
 }
 
 export function judge(delta) {

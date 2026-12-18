@@ -148,7 +148,7 @@
               <a href="./public/privacy.html" target="_blank" rel="noreferrer">Privacy policy ↗</a>
             </div>
             <div class="content vinyl" data-name="Side B" data-color="#ff7141" hidden>
-                <button id="turntable" type="button" aria-label="Play this track" aria-describedby="how-to">
+                <button id="turntable" type="button" aria-label="Play this track" aria-describedby="intro-b">
                   <span class="lp" aria-hidden="true"><i>B</i></span>
                   <canvas id="vinyl-art" width="1200" height="1200"></canvas>
                 </button>
@@ -158,6 +158,7 @@
                 <span>Four-lane<br>rhythm game</span>
                 <i aria-hidden="true"></i>
               </div>
+              <p id="intro-b">Pick a track or bring your own. Tap a lane or press its key as each note crosses the line. Hits restore life.</p>
               <div class="deck">
                 <div class="readout"><strong id="track-title"></strong><span id="judgement"></span><time id="runtime"></time></div>
                 <canvas id="wave" width="1024" height="110" aria-hidden="true"></canvas>
@@ -203,8 +204,13 @@
                 <button id="check2" aria-label="Try J">J</button>
                 <button id="check3" aria-label="Try K">K</button>
               </div>
+              <div class="key-tools">
+                <button id="remap" aria-pressed="false">Edit keys</button>
+                <button id="reset-keys" hidden>Reset D F J K</button>
+                <span id="binding-hint" role="status"></span>
+              </div>
               <details id="rules">
-                <summary id="how-to">Tap notes at the line. Hits restore life. <u>Scoring</u></summary>
+                <summary id="how-to">Life &amp; scoring</summary>
                 <p>Start with 100 life. Consecutive misses cost 12, 16, 20, 24 and 28. Each note in a pair counts. A Perfect restores 8 life, a Good restores 4, and either resets the miss streak. Extra taps cost 4.</p>
                 <p>Perfect earns full credit and Good earns half. Misses and extra taps count as zero. At zero life the song stops and you get D. Only clears count toward your best.</p>
                 <p class="cutoffs">SSS 100% · SS 98% · S 95% · A 90% · B 80% · C 70% · D under 70%</p>
@@ -213,7 +219,7 @@
                 <button id="start-round">Play</button>
                 <button id="restart" hidden>Retry</button>
                 <button id="leave-song" hidden>Track menu</button>
-                <button id="choose-song">Choose a song</button>
+                <button id="choose-song" aria-pressed="false">Choose a song</button>
                 <input id="song" type="file" accept="audio/*" hidden />
                 <a id="press" download="Soham-Side-B.png" hidden>Save sleeve ↓</a>
               </div>

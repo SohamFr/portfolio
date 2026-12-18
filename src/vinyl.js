@@ -2,6 +2,20 @@ import { chart, edition, jaipur, keyClick, singles } from "./music.js";
 import { makeDeck, waveform } from "./deck-art.js";
 import { arrange, newRound, makeHighway } from "./lanes.js";
 
+import { sideBKeys } from "./side-b-keys.js";
+
+// Estimate the sample reaching the speakers when the frame or input occurred.
+// AudioContext.currentTime can run several output buffers ahead of the listener.
+export function audibleTime(audio, eventTime, now = globalThis.performance?.now() ?? 0) {
+  const stamp = audio.getOutputTimestamp?.();
+  const current = audio.currentTime;
+  const time = eventTime > 0 && eventTime <= now && now - eventTime < 250 ? eventTime : now;
+  const output = stamp?.performanceTime > 0 && now - stamp.performanceTime < 500
+    ? stamp.contextTime + (time - stamp.performanceTime) / 1000
+    : current - (audio.outputLatency || 0) - (now - time) / 1000;
+  return Math.max(0, Math.min(current, output));
+}
+
 export function setupVinyl(panel, onStageChange) {
   const find = (selector) => panel.querySelector(selector);
   const board = find("#turntable"),
@@ -23,7 +37,7 @@ export function setupVinyl(panel, onStageChange) {
     result = find("#round-result");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const levels = ["easy", "normal", "hard"],
-    keys = ["KeyD", "KeyF", "KeyJ", "KeyK"];
+    keys = sideBKeys(find);
   let difficulty = "normal",
     mode = "idle",
     active = false,
@@ -121,9 +135,9 @@ export function setupVinyl(panel, onStageChange) {
         ? round.percent()
         : "Best " + best;
   }
-  function clock() {
+  function clock(eventTime) {
     return mode === "playing"
-      ? Math.max(elapsed, audio.currentTime - started)
+      ? Math.max(elapsed, audibleTime(audio, eventTime) - started)
       : elapsed;
   }
   function paint() {
@@ -137,7 +151,7 @@ export function setupVinyl(panel, onStageChange) {
         reduce.matches,
       );
       if (t - lastHit > 0.38) {
-        const hint = t < 1.25 ? "D  F  J  K" : "";
+        const hint = t < 1.25 ? keys.labels().join("  ") : "";
         if (flash.textContent !== hint) flash.textContent = hint;
       }
     } else draw(round, difficulty);
@@ -178,6 +192,7 @@ export function setupVinyl(panel, onStageChange) {
     else ready(null);
   }
   function menu() {
+    keys.done();
     silence();
     stage(false);
     mode = "idle";
@@ -202,8 +217,9 @@ export function setupVinyl(panel, onStageChange) {
     scene = singles[id] || edition();
     selected = !!data;
     track = data || {...jaipur(scene), offset:0};
-    waveform(find("#wave"), selected ? track.buffer.getChannelData(0) : track.pcm,
+    waveform(find("#wave"), selected ? track.buffer.getChannelData(track.waveChannel) : track.pcm,
       selected ? track.buffer.sampleRate : track.rate, track);
+    choose.setAttribute("aria-pressed", String(selected));
     for(const song of songs)
       find("#"+song).setAttribute("aria-pressed",String(!selected && song===id));
     // Save only a rhythm fingerprint and score, never the chosen file name.
@@ -282,9 +298,14 @@ export function setupVinyl(panel, onStageChange) {
     flash.dataset.grade = "Paused";
     status.textContent = "Press Space to resume";
   }
-  function tap(lane) {
-    if (mode !== "playing" || audio.currentTime < started + elapsed) return;
-    const t = clock();
+  function tap(lane, eventTime) {
+    if (mode !== "playing") return;
+    const t = audibleTime(audio, eventTime) - started;
+    if (t < elapsed) return;
+    if (t < round.notes[0].at - .19) {
+      strike(lane, find("#lane" + lane));
+      return;
+    }
     const grade = round.tap(lane,t);
     if (!round.stats.life) return finish();
     field.light(lane,t,grade);
@@ -292,12 +313,8 @@ export function setupVinyl(panel, onStageChange) {
     judgeText(grade,t);
   }
   function busy(yes) {
-    play.disabled =
-      choose.disabled =
-      
-      board.disabled =
-      restart.disabled =
-        yes;
+    play.disabled = choose.disabled = board.disabled = restart.disabled = yes;
+    find("#remap").disabled = find("#reset-keys").disabled = yes;
     for (const level of [...levels,...songs]) find("#" + level).disabled = yes;
   }
   async function enable() {
@@ -311,6 +328,7 @@ export function setupVinyl(panel, onStageChange) {
     }
     if (!active || play.disabled) return;
     const id = ++version;
+    keys.done();
     busy(true);
     try {
       await enable();
@@ -353,13 +371,18 @@ export function setupVinyl(panel, onStageChange) {
       source.connect(gain);
       gain.connect(audio.destination);
       started = start - elapsed;
-      source.onended = finish;
+      // The render thread can finish while the last samples are still queued.
+      // The animation frame finishes the round when that audio is audible.
+      source.onended = () => {
+        if (!audio?.getOutputTimestamp && !audio?.outputLatency) finish();
+      };
       source.start(start, track.offset + elapsed, duration);
       play.textContent = "Pause";
       status.textContent = "Space to pause · Hit paired notes together";
       score();
       frame();
     } catch (error) {
+      if (!active || id !== version) return;
       menu();
       status.textContent = "Couldn’t play audio here. Try another browser.";
     } finally {
@@ -386,41 +409,43 @@ export function setupVinyl(panel, onStageChange) {
       menu();
     };
   }
-  keys.forEach((key, i) => {
-    find("#check"+i).onclick = () => checkKey(i);
+  keys.labels().forEach((_, i) => {
+    find("#check"+i).onclick = () => {
+      if (!play.disabled && !keys.select(i)) checkKey(i);
+    };
     const pad = find("#lane" + i);
     pad.onpointerdown = (e) => {
       if (e.button === 0) {
         e.preventDefault();
-        tap(i);
+        tap(i, e.timeStamp);
       }
     };
     pad.onclick = (e) => {
-      if (e.detail === 0) tap(i);
+      if (e.detail === 0) tap(i, e.timeStamp);
     };
   });
   document.addEventListener("keydown", (e) => {
-    if (
-      !active ||
-
-      e.ctrlKey ||
-      e.metaKey ||
-      e.altKey
-    )
+    if (!active || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    if (keys.capture(e)) {
+      if (e.key.startsWith("Arrow")) e.preventDefault();
       return;
-    const i = keys.indexOf(e.code);
+    }
+    const i = keys.lane(e);
     if (!["playing","paused"].includes(mode)) {
-      if(i>=0 && !e.repeat) checkKey(i);
+      if (i >= 0) {
+        e.preventDefault();
+        if (!e.repeat) checkKey(i);
+      }
       return;
     }
     if (
       i < 0 &&
-      !["Space", "Escape", "ArrowLeft", "ArrowRight"].includes(e.code)
+      !["Space", "Escape", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.code)
     )
       return;
     e.preventDefault();
     if (e.repeat) return;
-    if (i >= 0) tap(i);
+    if (i >= 0) tap(i, e.timeStamp);
     else if (e.code === "Space") toggle();
     else if (e.code === "Escape") {
       if (mode === "playing") pause();
@@ -431,6 +456,7 @@ export function setupVinyl(panel, onStageChange) {
     if (document.hidden) pause();
   });
   choose.onclick = () => {
+    keys.done();
     pause();
     input.click();
   };
@@ -474,6 +500,7 @@ export function setupVinyl(panel, onStageChange) {
         return;
       }
       version++;
+      keys.done();
       stage(false);
       clearSleeve();
       silence();

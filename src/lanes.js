@@ -13,16 +13,18 @@ export function arrange(track, difficulty) {
     last[lane] = at;
   }
   track.notes.forEach((t, i) => {
-    const lane = lanes[(i + seed) % 16];
+    const preferred = lanes[(i + seed) % 16];
+    // A fast beat can fall in a lane used by the preceding chord.
+    const lane = t - last[preferred] >= .39 ? preferred : last.indexOf(Math.min(...last));
     add(t, lane);
     if (difficulty === "easy") return;
     if (i % 8 === 4 || (difficulty === "hard" && i % 4 === 2))
       add(t, (lane + 2) % 4);
     const gap = (track.notes[i + 1] ?? track.duration) - t;
     if (gap < 0.41 || (difficulty === "normal" && i % 4 !== 1)) return;
-    // Prefer an actual quieter attack to a metrical half-beat.
-    const middle = track.subdivisions?.[i] ?? t + gap / 2;
-    if (gap > 0.98 && !track.subdivisions?.[i]) return;
+    // Extra notes are always played by the recording, including swung offbeats.
+    const middle = track.subdivisions?.[i];
+    if (middle == null || middle - t < .18 || t + gap - middle < .18) return;
     const next = lanes[(i + 1 + seed) % 16];
     const fill = [(lane + 3) % 4, (lane + 1) % 4, (lane + 2) % 4].find(
       (l) => l !== next && middle - last[l] > 0.4,
