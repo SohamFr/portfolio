@@ -1,4 +1,4 @@
-import { records, loadRecord } from "./records.js";
+import { records, loadRecord, playbackGain } from "./records.js";
 import { chart, edition, jaipur, keyClick, singles } from "./music.js";
 import { makeDeck, waveform } from "./deck-art.js";
 import { arrange, newRound, makeHighway } from "./lanes.js";
@@ -261,7 +261,7 @@ export function setupVinyl(panel, onStageChange) {
             2166136261,
           )
           .toString(36)
-      : cut ? "record-" + id + "-" + cut.sha256.slice(0,12) : scene.title || scene.name;
+      : cut ? "record-" + id + "-" + cut.sha256.slice(0,12) + (cut.chartRevision ? "-v" + cut.chartRevision : "") : scene.title || scene.name;
     title.textContent = name || (scene.title ? scene.title+" / "+scene.bpm+" BPM" : "Jaipur / " + scene.name);
     draw = makeDeck(canvas, scene, selected, track);
     if(!reduce.matches) canvas.animate?.([{transform:"translateX(-4%)",opacity:.6},{transform:"translateX(0)"}],{duration:340,easing:"ease-out"});
@@ -403,13 +403,14 @@ export function setupVinyl(panel, onStageChange) {
       source = audio.createBufferSource();
       source.buffer = track.buffer;
       const gain = audio.createGain();
+      const level = playbackGain(track);
       gain.gain.setValueAtTime(0, start);
       gain.gain.linearRampToValueAtTime(
-        0.82,
+        level,
         start + Math.min(0.03, duration / 3),
       );
       gain.gain.setValueAtTime(
-        0.82,
+        level,
         start + duration - Math.min(0.32, duration / 2),
       );
       gain.gain.linearRampToValueAtTime(0, start + duration);

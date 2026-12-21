@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {existsSync,readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {arrange,newRound} from "../src/lanes.js";
-import {loadRecord} from "../src/records.js";
+import {loadRecord, playbackGain} from "../src/records.js";
 
 const root = new URL("../offline/records/", import.meta.url);
 const path = new URL("catalog.json",root);
@@ -48,6 +48,52 @@ for(const [record,duration] of Object.entries({original:60,roof:60,metro:67,sund
     assert.equal(patterns.size,3);
   });
 }
+const levels = ["easy","normal","hard"];
+test("harder charts retain the exact earlier hits, including the final bars", {skip:!records}, () => {
+  // Independent landmarks in the FLACs. Metro repeats the same 73,500-sample
+  // drum loop even when the vocal is louder than the percussion.
+  const landmarks = {
+    original: [3954,4993,6011,20244,35996,36511,51769,52277,53029,54835],
+    roof: [3727,9020,16412,23789,33267,34191,40653,48038,55422,59578],
+    metro: Array.from({length:39}, (_,i) => 2731 + i * 73500 / 44.1),
+  };
+  for (const [record, hits] of Object.entries(landmarks)) {
+    const track = {record, ...records[record]};
+    let prior = new Set();
+    for (const level of levels) {
+      const chart = arrange(track,level);
+      const times = new Set(chart.map(({at}) => Math.round(at * 1000)));
+      for (const t of prior) assert.ok(times.has(t), record+" shifted a beat at "+t);
+      for (const t of hits)
+        assert.ok(chart.some(({at}) => Math.abs(at * 1000 - t) <= 5), record+" missing hit at "+t);
+      prior = times;
+    }
+  }
+});
+
+test("Sunday preserves every note time and lane from the original charts", {skip:!records}, () => {
+  const expected = [
+    "7743b42f7a019ad41d2becf7f6ee9a8a05f7d86f97b600186621fc5f472c3cd7",
+    "610bb804de297eebdc1ac630bff4b4db3a3afbd99892256ed0cd5391dc369eb6",
+    "066b3208e686d0fed99b140194bd9362fa2a7ddd79145699e8d00c9c9bf62d5c",
+  ];
+  levels.forEach((level,i) => {
+    const notes = arrange({record:"sunday",...records.sunday},level);
+    assert.equal(createHash("sha256").update(JSON.stringify(notes)).digest("hex"),expected[i]);
+  });
+});
+
+test("the four recordings match loudness without boosting peaks or changing imports", {skip:!records}, () => {
+  // Integrated LUFS and true peak dB measured on the trimmed audio with fades.
+  const measurements = {original:[-12.35,-.53],roof:[-9.39,.02],metro:[-10.91,.09],sunday:[-13.93,-4.82]};
+  for (const [record,[lufs,peak]] of Object.entries(measurements)) {
+    const db = 20 * Math.log10(playbackGain({record,...records[record]}));
+    assert.ok(Math.abs(lufs + db + 16) < .1);
+    assert.ok(peak + db < -3);
+  }
+  assert.equal(playbackGain({}),.82);
+});
+
 test("a missing or mismatched clip cannot start on the wrong map",async t=>{
   const original=Object.getOwnPropertyDescriptor(globalThis,"location");
   Object.defineProperty(globalThis,"location",{value:{protocol:"http:"},configurable:true});

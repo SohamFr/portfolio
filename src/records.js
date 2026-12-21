@@ -2,54 +2,24 @@
 // still builds, including its original charts, without remote audio requests.
 export const records = typeof __SIDE_B_RECORDS__ === "undefined" ? null : __SIDE_B_RECORDS__;
 
-// Two-bar phrases, indexed by recorded eighth-note position. Skipping a quiet
-// slot never shifts the next downbeat. Letters are simultaneous two-hand hits.
-const parts = {
-  original: [
-    ["0...2...1...3...", "0...1.2.3...1..."],
-    ["0.2.1.3.0.213.2.", "1.3.0.2.1.320.3."],
-    ["A2130213B1203120", "3201B23012.3A123"],
-  ],
-  roof: [
-    ["0...1...2...3...", "3...2.1.0...2..."],
-    ["0.1.2.3.210.2.1.", "3.2.1.0.123.1.2."],
-    ["0123B2103210A123", "3210A1230123B210"],
-  ],
-  metro: [
-    ["0...3...1...2...", "1...2...0...3..."],
-    ["0.2.1.3.0.213...", "1.3.2.0.3.120.2."],
-    ["A21302.1B12031.2", "B120312.A213021."],
-  ],
-  sunday: [
-    ["0...2.1.3...1.2.", "2...0.3.1...3.0."],
-    ["0.231.3.1.320.2.", "2.103.1.3.012.0."],
-    ["A.213021B.120312", "B130.213A203.120"],
-  ],
-};
+// Each row is [milliseconds from sample zero, easy, medium, hard].
+// Each difficulty lists lanes 0..3 from left to right. [] is a rest, [0,3] a pair.
+// Keep the actual pick, drum and bass attacks, including their swing, on
+// the audio clock. BPM is display metadata and never drives playback.
 export function recordChart(track, difficulty) {
-  const tier = {easy:0,normal:1,hard:2}[difficulty];
-  const phrases = parts[track.record][tier];
-  const last = [-1,-1,-1,-1], notes = [];
-  for (const [ms, index, strength] of track.events) {
-    const at = ms / 1000;
-    const phrase = phrases[Math.floor(Math.abs(index) / 16) % 2];
-    const slot = ((index % 16) + 16) % 16;
-    let symbol = phrase[slot];
-    // Let the real instrumental pickups lead in, and give accented breaks
-    // priority where the backing pattern drops away.
-    if (symbol === "." && strength >= 44 && at - (notes.at(-1)?.at ?? 0) > [.68,.39,.25][tier])
-      symbol = String([0,2,1,3][slot % 4]);
-    if (symbol === ".") continue;
-    const pair = symbol === "A" ? [0,3] : symbol === "B" ? [1,2] : null;
-    const lanes = pair && strength >= 32 ? pair : [pair?.[0] ?? Number(symbol)];
-    for (const preferred of lanes) {
-      const lane = at - last[preferred] >= .39 ? preferred : last.indexOf(Math.min(...last));
-      if (at - last[lane] < .39) continue;
-      notes.push({ at, lane });
-      last[lane] = at;
-    }
+  const column = { easy: 1, normal: 2, hard: 3 }[difficulty];
+  const notes = [];
+  for (const row of track.events) {
+    for (const lane of row[column]) notes.push({ at: row[0] / 1000, lane });
   }
   return notes;
+}
+
+// EBU R128 measurements cover the actual trimmed clips with both fades.
+// A single gain per clip keeps dynamics intact and stays constant on resume.
+export function playbackGain(track) {
+  if (!track.record || !Number.isFinite(track.integratedLufs)) return 0.82;
+  return Math.min(1, 10 ** ((-16 - track.integratedLufs) / 20));
 }
 
 // Direct-open pages can't fetch file: URLs. Their lazy script contains only
