@@ -206,6 +206,7 @@
               </div>
               <div class="key-tools">
                 <button id="remap" aria-pressed="false">Edit keys</button>
+                <button id="audio-sync" aria-haspopup="dialog">Audio sync</button>
                 <button id="reset-keys" hidden>Reset D F J K</button>
                 <span id="binding-hint" role="status"></span>
               </div>
@@ -231,6 +232,18 @@
                 </div>
               </div>
               </div>
+              <dialog id="sync-panel" aria-labelledby="sync-title" aria-describedby="sync-guide">
+                <div class="sync-row"><h3 id="sync-title">Audio sync</h3><button id="sync-close" aria-label="Cancel audio sync">×</button></div>
+                <p id="sync-guide">Bluetooth lag? Listen for a steady click, then tap along 8 times using the pad or Space.</p>
+                <button id="sync-tap" type="button">Start clicks</button>
+                <div id="sync-progress" aria-hidden="true"><i></i></div>
+                <p id="sync-status" role="status"></p>
+                <div class="sync-row"><label for="sync-offset">Fine-tune</label><output id="sync-value" for="sync-offset"></output></div>
+                <input type="range" min="-200" max="500" step="5" value="0" id="sync-offset" aria-describedby="sync-direction">
+                <div id="sync-direction"><span>← Notes feel late</span><span>Notes feel early →</span></div>
+                <p>Applies to all songs until reload. Recheck if you switch headphones.</p>
+                <footer><button id="sync-reset">Reset to auto</button><button id="sync-apply">Apply</button></footer>
+              </dialog>
               <div class="sleeve-notes">
                 <details>
                   <summary>My listening picks</summary>

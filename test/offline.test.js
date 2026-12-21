@@ -95,7 +95,7 @@ test("offline boot, reduced motion, section navigation, guest song and sleeve ex
         connect: noop,
         disconnect: noop,
         stop: noop,
-        start: noop,
+        start(when, offset) { this.when = when; this.offset = offset; },
       });
     }
     async close() {}
@@ -230,6 +230,18 @@ test("offline boot, reduced motion, section navigation, guest song and sleeve ex
   assert.equal(find("#life-value").textContent, "100");
   assert.equal(find("#round-result").hidden, true);
   assert.equal(find("#press").hidden, true);
+  find("#leave-song").onclick();
+  // Simulate an extra quarter-second of Bluetooth buffering. This is
+  // outside the scoring window and must also move the pause/resume cursor.
+  find("#sync-offset").value = "250";
+  find("#sync-apply").onclick();
+  await play.onclick();
+  clock = source.when + 2.25;
+  find("#lane3").onpointerdown({button:0,preventDefault:noop});
+  assert.equal(find("#judgement").textContent, "Perfect");
+  await play.onclick();
+  await play.onclick();
+  assert.ok(Math.abs(source.offset - 2) < 1e-6);
   find("#leave-song").onclick();
   find("#original").onclick();
   assert.match(find("#track-title").textContent, /Jaipur/);

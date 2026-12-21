@@ -4,18 +4,8 @@ import { makeDeck, waveform } from "./deck-art.js";
 import { arrange, newRound, makeHighway } from "./lanes.js";
 
 import { sideBKeys } from "./side-b-keys.js";
-
-// Estimate the sample reaching the speakers when the frame or input occurred.
-// AudioContext.currentTime can run several output buffers ahead of the listener.
-export function audibleTime(audio, eventTime, now = globalThis.performance?.now() ?? 0) {
-  const stamp = audio.getOutputTimestamp?.();
-  const current = audio.currentTime;
-  const time = eventTime > 0 && eventTime <= now && now - eventTime < 250 ? eventTime : now;
-  const output = stamp?.performanceTime > 0 && now - stamp.performanceTime < 500
-    ? stamp.contextTime + (time - stamp.performanceTime) / 1000
-    : current - (audio.outputLatency || 0) - (now - time) / 1000;
-  return Math.max(0, Math.min(current, output));
-}
+import { audioSync, audibleTime } from "./audio-sync.js";
+export { audibleTime };
 
 export function setupVinyl(panel, onStageChange) {
   const find = (selector) => panel.querySelector(selector);
@@ -58,6 +48,7 @@ export function setupVinyl(panel, onStageChange) {
     lastHit = -1;
   const credit = find(".record-credit"), trigger = find("#credit-toggle");
   let loading, resultKey, audible = true;
+  const sync = audioSync(find, enable, () => audio);
   function showCredit(open) {
     trigger.setAttribute("aria-expanded", String(open));
     credit.dataset.open = String(open);
@@ -154,10 +145,12 @@ export function setupVinyl(panel, onStageChange) {
         ? round.percent()
         : "Best " + best;
   }
-  function clock(eventTime) {
-    return mode === "playing"
-      ? Math.max(elapsed, audibleTime(audio, eventTime) - started)
-      : elapsed;
+  // Frames, scoring, misses and pause/resume share the same corrected clock.
+  function playhead(eventTime) {
+    return audibleTime(audio, eventTime) - started - sync.offset;
+  }
+  function clock() {
+    return mode === "playing" ? Math.max(elapsed, playhead()) : elapsed;
   }
   function paint() {
     const t = clock(),
@@ -303,8 +296,14 @@ export function setupVinyl(panel, onStageChange) {
       flash.animate?.([{scale:"1.13"},{scale:"1"}],{duration:145,easing:"ease-out"});
     score();
   }
+  function outputChanged() {
+    if (mode === "playing") pause();
+    sync.forget();
+    if (mode === "paused") status.textContent = "Audio output changed · Resume or recalibrate in Track menu";
+  }
   function frame() {
     if (mode !== "playing") return;
+    if (sync.changed(audio)) return outputChanged();
     const t = clock();
     if (t >= track.duration) {
       finish();
@@ -331,7 +330,7 @@ export function setupVinyl(panel, onStageChange) {
   function tap(lane, eventTime) {
     if (mode !== "playing") return;
     if (credit.dataset.open === "true") showCredit(false);
-    const t = audibleTime(audio, eventTime) - started;
+    const t = playhead(eventTime);
     if (t < elapsed) return;
     if (t < round.notes[0].at - .19) {
       strike(lane, find("#lane" + lane));
@@ -345,12 +344,16 @@ export function setupVinyl(panel, onStageChange) {
   }
   function busy(yes) {
     play.disabled = choose.disabled = board.disabled = restart.disabled = yes;
-    find("#remap").disabled = find("#reset-keys").disabled = yes;
+    find("#audio-sync").disabled = find("#remap").disabled = find("#reset-keys").disabled = yes;
     for (const level of [...levels,...songs]) find("#" + level).disabled = yes;
   }
   async function enable() {
-    audio ??= new AudioContext();
+    if (!audio) {
+      audio = new AudioContext({latencyHint:"interactive"});
+      audio.addEventListener?.("sinkchange", outputChanged);
+    }
     if (audio.state !== "running") await audio.resume();
+    return audio;
   }
   async function toggle() {
     if (mode === "playing") {
@@ -383,6 +386,7 @@ export function setupVinyl(panel, onStageChange) {
         buffer.copyToChannel(track.pcm,0);
         track.buffer = buffer;
       }
+      sync.changed(audio);
       if (mode !== "paused") {
         elapsed = 0;
         lastHit = -1;
@@ -420,7 +424,7 @@ export function setupVinyl(panel, onStageChange) {
       // The render thread can finish while the last samples are still queued.
       // The animation frame finishes the round when that audio is audible.
       source.onended = () => {
-        if (!audio?.getOutputTimestamp && !audio?.outputLatency) finish();
+        if (!audio?.getOutputTimestamp && !audio?.outputLatency && !audio?.baseLatency && !sync.offset) finish();
       };
       source.start(start, track.offset + elapsed, duration);
       play.textContent = "Pause";
@@ -503,7 +507,10 @@ export function setupVinyl(panel, onStageChange) {
     }
   });
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) pause();
+    if (document.hidden) {
+      sync.close();
+      pause();
+    }
   });
   choose.onclick = () => {
     keys.done();
@@ -551,6 +558,7 @@ export function setupVinyl(panel, onStageChange) {
       }
       version++;
       loading?.abort();
+      sync.close();
       keys.done();
       stage(false);
       clearSleeve();
@@ -567,6 +575,7 @@ export function setupVinyl(panel, onStageChange) {
       flash.textContent = "";
       status.textContent = "";
       if (audio) {
+        audio.removeEventListener?.("sinkchange", outputChanged);
         audio.close().catch(() => {});
         audio = null;
       }
