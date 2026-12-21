@@ -25,7 +25,7 @@ In a hurry? **Projects** opens the whole collection in one click. **Index** goes
 
 ## Side B · Bring a song
 
-Select **Side B** from the first screen. Try Jaipur, Tin Roof, Last Metro or Sunday. Jaipur changes with the time of day in India.
+Select **Side B** from the first screen. Try Jaipur, Tin Roof, Last Metro or Sunday. Each sleeve has Easy, Medium and Hard patterns. Hover over the tiny record during play or tap it for song credits. [Full credits](public/privacy.html#music)
 
 Or choose a local song you have permission to use. The browser finds an active passage of up to 30 seconds, detects beats and turns them into a four-lane chart. After the round, **Save sleeve** exports a 1200 × 1200 PNG with your grade, score and timing marks. Local tracks get the title *Guest pressing*. The audio and its filename stay on your device.
 
@@ -41,7 +41,7 @@ Five consecutive misses drain a full life bar. Hits restore life and reset the m
 
 - [Vinyl material](src/pressing.js) — The grooves and label rotate under fixed studio lighting. A damped cursor mask keeps the portrait upright as the disc brakes.
 - [Spiral](src/vortex.js) — Six curved meshes share the scene with the record. A [scroll timeline](src/spiral.js) reuses them across turns.
-- [Music](src/music.js) — Web Audio synthesizes the built-in songs and analyses local audio. [Lane logic](src/lanes.js) handles timing windows, life and grades.
+- [Music](src/music.js) analyses local audio. [Side B](src/records.js) loads one lossless excerpt on demand and maps its recorded attacks to three difficulty levels. [Lane logic](src/lanes.js) handles timing windows, life and grades.
 - [Project feed](server/feeds.mjs) — Only the six selected public repositories are shown. The cards remain usable during a GitHub outage.
 
 Reduced motion uses stationary fades. If WebGL cannot start, a flat card strip keeps the sections accessible. No sign-in or location permission is needed. [Read the privacy policy](public/privacy.html).

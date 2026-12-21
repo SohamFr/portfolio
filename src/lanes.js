@@ -1,8 +1,10 @@
+import { recordChart } from "./records.js";
 import { judge } from "./music.js";
 
 // Four-bar phrases alternate hands. The imported track's onset spacing chooses
 // the variations, and stronger subdivisions are preserved on the higher tiers.
 export function arrange(track, difficulty) {
+  if (track.record) return recordChart(track, difficulty);
   const lanes = [0, 2, 1, 3, 2, 0, 3, 1, 0, 1, 2, 3, 1, 3, 0, 2];
   const out = [],
     last = [-1, -1, -1, -1];

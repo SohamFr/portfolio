@@ -1,6 +1,13 @@
 node_modules/
 dist/
-offline/
+/offline/*
+!/offline/records/
+/offline/records/*
+!/offline/records/catalog.json
+!/offline/records/original.flac
+!/offline/records/roof.flac
+!/offline/records/metro.flac
+!/offline/records/sunday.flac
 .env
 .env.*
 !.env.example

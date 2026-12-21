@@ -398,7 +398,7 @@
 }
 .case:has(.vinyl.in-game:not([hidden])) .panel {
   padding:0 9px;
-  overflow:hidden;
+  overflow:clip;
   background:radial-gradient(ellipse at 50% 5%,#383734,#111210 80%);
 }
 .case:has(.vinyl.in-game) .panel-inner{width:min(100%,74svh,645px);transform:none}
@@ -473,6 +473,56 @@
   .in-game .readout{font-size:12px;padding:0 1%;height:24px}
   .in-game .deck-buttons button{min-height:31px;font-size:12px}
   .pads button:after{font-size:15px;inset:86% 4% 7px}
+}
+
+/* Liner credit lives in the bezel, clear of all four hit areas. */
+.in-game .deck-footer{display:flex;align-items:center;justify-content:center;position:relative}
+.in-game .deck-footer:has(.record-credit:not([hidden])){min-height:32px;margin-top:5px}
+.in-game .deck-footer:has(.record-credit:not([hidden])) #deck-status{
+  margin:0 28px;font-size:clamp(10px,2.8cqw,13px)
+}
+.record-credit{position:absolute;right:0;bottom:0;z-index:2}
+.machine #credit-toggle{
+  display:grid;place-items:center;width:30px;height:30px;min-height:0;
+  color:#32332d;background:none;box-shadow:none;border:0
+}
+#credit-toggle i{
+  display:block;width:15px;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle,#21201d 9%,#ff844c 11% 29%,#252520 31% 52%,#585851 54% 60%,#23231e 62%);
+  box-shadow:0 1px 1px #fff9
+}
+.record-credit aside{
+  visibility:hidden;opacity:0;position:absolute;right:100%;bottom:0;
+  display:flex;align-items:center;justify-content:flex-end;gap:8px;
+  width:calc(100cqw - 30px);height:30px;
+  text-align:right;color:#272822;font:500 10px/1.25 var(--mono);
+  letter-spacing:-.02em
+}
+.record-credit aside a{
+  flex:none;border-left:1px solid #817d75;padding-left:8px;
+  color:#753016;font-size:10px;white-space:nowrap;text-decoration:none
+}
+.record-credit[data-open=true] aside,.record-credit:has(:focus-visible) aside{
+  visibility:visible;opacity:1
+}
+.deck-footer:has(.record-credit[data-open=true],.record-credit :focus-visible) #deck-status{visibility:hidden}
+@media(hover:hover){
+  .record-credit:hover aside{visibility:visible;opacity:1}
+  .deck-footer:has(.record-credit:hover) #deck-status{visibility:hidden}
+}
+@media(prefers-reduced-motion:no-preference){
+  .record-credit aside{transition:opacity .14s}
+}
+@media(max-height:600px){
+  .in-game .deck-footer:has(.record-credit:not([hidden])){min-height:30px;margin:3px 0 0}
+}
+@container (max-width:310px){
+  .record-credit aside{font-size:9px;gap:5px}
+  .record-credit aside a{font-size:9px;padding-left:5px}
+}
+@container (max-width:310px){
+  .machine .difficulties button[aria-pressed=true]:before{display:none}
+  .machine .deck-buttons:has(#press:not([hidden])) :is(button,#press){font-size:10px}
 }
 
 /* Lane-sized buttons stay clear of the note canvas. Only the keycaps are painted. */

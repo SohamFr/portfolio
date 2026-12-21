@@ -193,7 +193,7 @@
               <div class="switches">
               <div class="difficulties" role="group" aria-label="Difficulty">
                 <button id="easy" aria-pressed="false">Easy</button>
-                <button id="normal" aria-pressed="true">Normal</button>
+                <button id="normal" aria-pressed="true">Medium</button>
                 <button id="hard" aria-pressed="false">Hard</button>
               </div>
               <button id="clicks" type="button" aria-pressed="true" aria-label="Key sounds">Key sounds</button>
@@ -223,7 +223,13 @@
                 <input id="song" type="file" accept="audio/*" hidden />
                 <a id="press" download="Soham-Side-B.png" hidden>Save sleeve ↓</a>
               </div>
-              <p id="deck-status" role="status" tabindex="-1"></p>
+              <div class="deck-footer">
+                <p id="deck-status" role="status" tabindex="-1"></p>
+                <div class="record-credit" hidden>
+                  <button id="credit-toggle" type="button" aria-label="Song credits" aria-describedby="credit-line" aria-expanded="false"><i aria-hidden="true"></i></button>
+                  <aside><span id="credit-line"></span><a href="./public/privacy.html" target="_blank" rel="noreferrer">Privacy ↗</a></aside>
+                </div>
+              </div>
               </div>
               <div class="sleeve-notes">
                 <details>

@@ -1,3 +1,4 @@
+import { records, loadRecord } from "./records.js";
 import { chart, edition, jaipur, keyClick, singles } from "./music.js";
 import { makeDeck, waveform } from "./deck-art.js";
 import { arrange, newRound, makeHighway } from "./lanes.js";
@@ -55,7 +56,23 @@ export function setupVinyl(panel, onStageChange) {
     elapsed = 0,
     best = 0,
     lastHit = -1;
-  let resultKey, audible = true;
+  const credit = find(".record-credit"), trigger = find("#credit-toggle");
+  let loading, resultKey, audible = true;
+  function showCredit(open) {
+    trigger.setAttribute("aria-expanded", String(open));
+    credit.dataset.open = String(open);
+  }
+  trigger.onclick = () => showCredit(credit.dataset.open !== "true");
+  credit.onpointerleave = event => { if (event.pointerType === "mouse") showCredit(false); };
+  credit.onfocusout = event => { if (!credit.contains(event.relatedTarget)) showCredit(false); };
+  credit.onkeydown = event => {
+    if (event.key === "Escape" && credit.dataset.open === "true") {
+      event.preventDefault();
+      event.stopPropagation();
+      trigger.focus({preventScroll:true});
+      showCredit(false);
+    }
+  };
   sounds.onclick = () => {
     audible = !audible;
     sounds.setAttribute("aria-pressed", String(audible));
@@ -99,6 +116,8 @@ export function setupVinyl(panel, onStageChange) {
   }
   function stage(open) {
     onStageChange(active);
+    showCredit(false);
+    credit.hidden = !open || !track?.record;
     panel.classList.toggle("in-game", open);
     highway.hidden = !open;
     board.hidden = open;
@@ -154,7 +173,7 @@ export function setupVinyl(panel, onStageChange) {
         const hint = t < 1.25 ? keys.labels().join("  ") : "";
         if (flash.textContent !== hint) flash.textContent = hint;
       }
-    } else draw(round, difficulty);
+    } else draw(round, track.record && difficulty === "normal" ? "medium" : difficulty);
     const remaining = Math.max(0, Math.ceil(length - t));
     const timer = find("#runtime");
     const label = Math.floor(remaining / 60) + ":" + String(remaining % 60).padStart(2, "0");
@@ -211,12 +230,23 @@ export function setupVinyl(panel, onStageChange) {
       ? "Level ready · " +
         arrange(track, difficulty).length +
         " notes · Processed on this device"
-      : (scene.title ? scene.name+"  ·  "+scene.bpm+" BPM" : "Jaipur changes with the time of day") + "  ·  " + arrange(track, difficulty).length + " notes";
+      : track.record
+        ? (difficulty === "hard" ? "Pairs & fills" : difficulty === "normal" ? "Offbeats" : "Main beats") + "  ·  " + arrange(track, difficulty).length + " notes"
+        : (scene.title ? scene.name+"  ·  "+scene.bpm+" BPM" : "Jaipur changes with the time of day") + "  ·  " + arrange(track, difficulty).length + " notes";
   }
   function setTrack(data = null, name = "", id = "original") {
     scene = singles[id] || edition();
     selected = !!data;
-    track = data || {...jaipur(scene), offset:0};
+    const cut = !data && records?.[id];
+    if (cut) {
+      const title = id === "original" ? "Jaipur" : scene.title;
+      scene = {...scene, title, name: "Side B", bpm:cut.bpm};
+      track = {...cut, record:id, offset:0, rate:44100, notes:cut.events.map(([ms]) => ms / 1000)};
+      find("#credit-line").textContent = cut.title + "  ·  " + cut.artist;
+    } else {
+      track = data || {...jaipur(scene), offset:0};
+      find("#credit-line").textContent = "";
+    }
     waveform(find("#wave"), selected ? track.buffer.getChannelData(track.waveChannel) : track.pcm,
       selected ? track.buffer.sampleRate : track.rate, track);
     choose.setAttribute("aria-pressed", String(selected));
@@ -231,7 +261,7 @@ export function setupVinyl(panel, onStageChange) {
             2166136261,
           )
           .toString(36)
-      : scene.title || scene.name;
+      : cut ? "record-" + id + "-" + cut.sha256.slice(0,12) : scene.title || scene.name;
     title.textContent = name || (scene.title ? scene.title+" / "+scene.bpm+" BPM" : "Jaipur / " + scene.name);
     draw = makeDeck(canvas, scene, selected, track);
     if(!reduce.matches) canvas.animate?.([{transform:"translateX(-4%)",opacity:.6},{transform:"translateX(0)"}],{duration:340,easing:"ease-out"});
@@ -300,6 +330,7 @@ export function setupVinyl(panel, onStageChange) {
   }
   function tap(lane, eventTime) {
     if (mode !== "playing") return;
+    if (credit.dataset.open === "true") showCredit(false);
     const t = audibleTime(audio, eventTime) - started;
     if (t < elapsed) return;
     if (t < round.notes[0].at - .19) {
@@ -333,6 +364,20 @@ export function setupVinyl(panel, onStageChange) {
     try {
       await enable();
       if (!active || id !== version) return;
+      if (track.record && !track.buffer) {
+        status.textContent = "Loading " + scene.title + "…";
+        loading = new AbortController();
+        const controller = loading;
+        const timeout = setTimeout(() => controller.abort(), 30000);
+        try {
+          const buffer = await loadRecord(audio, track, controller.signal);
+          if (!active || id !== version) return;
+          track.buffer = buffer;
+        } finally {
+          clearTimeout(timeout);
+          if (loading === controller) loading = null;
+        }
+      }
       if (!track.buffer) {
         const buffer = audio.createBuffer(1,track.pcm.length,track.rate);
         buffer.copyToChannel(track.pcm,0);
@@ -378,13 +423,17 @@ export function setupVinyl(panel, onStageChange) {
       };
       source.start(start, track.offset + elapsed, duration);
       play.textContent = "Pause";
-      status.textContent = "Space to pause · Hit paired notes together";
+      status.textContent = track.record
+        ? (difficulty === "hard" ? "Space to pause · Hit pairs together" : "Space to pause · Tap at the line")
+        : "Space to pause · Hit paired notes together";
       score();
       frame();
     } catch (error) {
       if (!active || id !== version) return;
       menu();
-      status.textContent = "Couldn’t play audio here. Try another browser.";
+      status.textContent = track.record
+        ? "Couldn’t load this record. Retry or choose another song."
+        : "Couldn’t play audio here. Try another browser.";
     } finally {
       if (id === version) busy(false);
     }
@@ -500,6 +549,7 @@ export function setupVinyl(panel, onStageChange) {
         return;
       }
       version++;
+      loading?.abort();
       keys.done();
       stage(false);
       clearSleeve();

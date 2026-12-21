@@ -132,7 +132,7 @@ export function makeDeck(canvas, scene, guest, track) {
   c.font = "italic 71px Baskervville, serif";
   c.fillText(guest ? "Local mix" : scene.name,57,1090);
   c.font = "550 24px Work, sans-serif";
-  c.fillText(guest ? "PRIVATE EDITION" : "ORIGINAL   /   "+scene.bpm+" BPM",61,1141);
+  c.fillText(guest ? "PRIVATE EDITION" : (track.record ? track.duration+" SEC" : "ORIGINAL")+"   /   "+scene.bpm+" BPM",61,1141);
   // Preserve the unscored plate so changing difficulties never reprints the grain.
   const plate = distress(c);
   return (round, difficulty) => {
@@ -180,6 +180,11 @@ export function waveform(canvas, samples, rate, track) {
   c.clearRect(0,0,1024,110);
   c.fillStyle="#ff9161";
   for(let i=0;i<160;i++){
+    if (track.wave) {
+      const h = track.wave[i];
+      c.fillRect(Math.floor(i*6.4),55-h/2,4,h);
+      continue;
+    }
     let energy=0;
     for(let j=Math.floor(i*step);j<(i+1)*step;j+=6)
       energy+=(samples[start+j]||0)**2;
